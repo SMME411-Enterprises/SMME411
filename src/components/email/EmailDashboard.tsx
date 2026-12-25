@@ -19,6 +19,7 @@ import {
   Eye
 } from 'lucide-react';
 import { api, parseApiErrorMessage } from '../../lib/api/APIClient';
+import { Card } from '../ui/Card';
 
 interface EmailLog {
   id: string;
@@ -343,7 +344,7 @@ export function EmailDashboard() {
                   <h3 className="text-sm font-bold text-slate-100 mt-3">Sender Policy Framework</h3>
                   <p className="text-xs text-slate-400 mt-1">Authorizes Titan's servers to send transactional messages on behalf of your domain.</p>
                   
-                  <div className="mt-4 bg-slate-900 border border-slate-800 p-3 rounded-xl space-y-2">
+                  <Card radius="xl" padding="none" className="mt-4 p-3 space-y-2">
                     <div>
                       <span className="text-[9px] font-mono text-slate-500 block uppercase">Name / Host</span>
                       <span className="text-xs font-mono text-slate-100">@</span>
@@ -352,7 +353,7 @@ export function EmailDashboard() {
                       <span className="text-[9px] font-mono text-slate-500 block uppercase">Value</span>
                       <span className="text-xs font-mono text-emerald-400 break-all select-all">v=spf1 include:spf.titan.email ~all</span>
                     </div>
-                  </div>
+                  </Card>
                 </div>
                 
                 <button
@@ -374,7 +375,7 @@ export function EmailDashboard() {
                   <h3 className="text-sm font-bold text-slate-100 mt-3">DomainKeys Identified Mail</h3>
                   <p className="text-xs text-slate-400 mt-1">Generated per-domain in the Titan control panel's DKIM/Email Authentication settings. Signs outgoing headers to prevent spam flaggings.</p>
                   
-                  <div className="mt-4 bg-slate-900 border border-slate-800 p-3 rounded-xl space-y-2">
+                  <Card radius="xl" padding="none" className="mt-4 p-3 space-y-2">
                     <div>
                       <span className="text-[9px] font-mono text-slate-500 block uppercase">Name / Selector</span>
                       <span className="text-xs font-mono text-slate-100">default._domainkey</span>
@@ -383,7 +384,7 @@ export function EmailDashboard() {
                       <span className="text-[9px] font-mono text-slate-500 block uppercase">Value</span>
                       <span className="text-xs font-mono text-emerald-400 break-all select-all">v=DKIM1; k=rsa; p=MIIBIjANBgkqhkiG9w0BAQE...</span>
                     </div>
-                  </div>
+                  </Card>
                 </div>
                 
                 <button
@@ -405,7 +406,7 @@ export function EmailDashboard() {
                   <h3 className="text-sm font-bold text-slate-100 mt-3">Domain-based Reporting</h3>
                   <p className="text-xs text-slate-400 mt-1">Recommended protocol to quarantine spoofed emails and route daily bounce reports.</p>
                   
-                  <div className="mt-4 bg-slate-900 border border-slate-800 p-3 rounded-xl space-y-2">
+                  <Card radius="xl" padding="none" className="mt-4 p-3 space-y-2">
                     <div>
                       <span className="text-[9px] font-mono text-slate-500 block uppercase">Name / Host</span>
                       <span className="text-xs font-mono text-slate-100">_dmarc</span>
@@ -414,7 +415,7 @@ export function EmailDashboard() {
                       <span className="text-[9px] font-mono text-slate-500 block uppercase">Value</span>
                       <span className="text-xs font-mono text-emerald-400 break-all select-all">v=DMARC1; p=quarantine; pct=100; rua=mailto:admin@smme411.biz</span>
                     </div>
-                  </div>
+                  </Card>
                 </div>
                 
                 <button
@@ -497,7 +498,7 @@ export function EmailDashboard() {
                     />
                   </div>
 
-                  <div className="flex items-center gap-3 bg-slate-900 border border-slate-800 p-3 rounded-xl">
+                  <Card radius="xl" padding="none" className="flex items-center gap-3 p-3">
                     <input
                       type="checkbox"
                       id="isMarketingCheckbox"
@@ -509,7 +510,7 @@ export function EmailDashboard() {
                       <strong>Hybrid Marketing Relay</strong>
                       <span className="block text-[10px] text-slate-500">Route via SendGrid instead of Titan SMTP limits</span>
                     </label>
-                  </div>
+                  </Card>
 
                   <div className="grid grid-cols-2 gap-3 pt-2">
                     <button
@@ -574,7 +575,7 @@ export function EmailDashboard() {
                   </div>
                 </div>
 
-                <div className="bg-slate-900 border border-slate-800 p-2 rounded-2xl relative">
+                <Card radius="2xl" padding="none" className="p-2 relative">
                   {/* Address header simulation */}
                   <div className="bg-slate-950 border border-slate-800 px-4 py-3 rounded-xl mb-2 text-[11px] font-mono text-slate-400 space-y-1">
                     <div><span className="text-slate-600 font-bold uppercase">From:</span> SMME411 &lt;noreply@smme411.biz&gt;</div>
@@ -591,7 +592,7 @@ export function EmailDashboard() {
                       referrerPolicy="no-referrer"
                     ></iframe>
                   </div>
-                </div>
+                </Card>
               </div>
 
               <div className="mt-4 flex items-center justify-between text-[11px] text-slate-400 bg-slate-900/50 p-3 rounded-xl border border-slate-800/60">

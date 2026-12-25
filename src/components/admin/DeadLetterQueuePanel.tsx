@@ -14,6 +14,7 @@ import {
   IntegrationHealthStatus,
   DeadLetterQueueItem
 } from '../../lib/services/CircuitBreakerManager';
+import { Card } from '../ui/Card';
 
 interface DeadLetterQueuePanelProps {
   triggerNotification?: (title: string, message: string, type?: 'success' | 'info' | 'alert') => void;
@@ -83,7 +84,7 @@ export const DeadLetterQueuePanel: React.FC<DeadLetterQueuePanelProps> = ({ trig
   return (
     <div className="space-y-6" id="dead-letter-queue-panel">
       {/* Header Banner */}
-      <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 backdrop-blur-md shadow-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+      <Card radius="2xl" padding="md" className="bg-slate-900/90 backdrop-blur-md shadow-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 mb-1">
             <div className="w-8 h-8 rounded-lg bg-purple-500/10 border border-purple-500/30 flex items-center justify-center text-purple-400">
@@ -110,7 +111,7 @@ export const DeadLetterQueuePanel: React.FC<DeadLetterQueuePanelProps> = ({ trig
             Refresh
           </button>
         </div>
-      </div>
+      </Card>
 
       {error && (
         <div className="bg-rose-950/40 border border-rose-800/50 rounded-xl p-3 text-xs text-rose-300">
@@ -121,7 +122,7 @@ export const DeadLetterQueuePanel: React.FC<DeadLetterQueuePanelProps> = ({ trig
       {/* Integration Health Matrix */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {integrations.map((integ) => (
-          <div key={integ.key} className="bg-slate-900/70 border border-slate-800 rounded-2xl p-4 shadow-xl flex flex-col justify-between">
+          <Card key={integ.key} radius="2xl" padding="md" className="bg-slate-900/70 shadow-xl flex flex-col justify-between">
             <div>
               <div className="flex items-center justify-between mb-2">
                 <span className="text-[10px] font-mono uppercase text-slate-400 font-bold truncate">
@@ -158,12 +159,12 @@ export const DeadLetterQueuePanel: React.FC<DeadLetterQueuePanelProps> = ({ trig
             <div className="pt-3 border-t border-slate-800/80 mt-3 text-[10px] font-mono text-slate-500">
               {integ.lastSuccessAt ? `Last success: ${new Date(integ.lastSuccessAt).toLocaleString()}` : 'No successful call recorded yet'}
             </div>
-          </div>
+          </Card>
         ))}
       </div>
 
       {/* Dead-Letter Queue Table */}
-      <div className="bg-slate-900/70 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
+      <Card radius="2xl" padding="none" className="bg-slate-900/70 overflow-hidden shadow-xl">
         <div className="p-4 border-b border-slate-800 flex items-center justify-between">
           <h3 className="text-sm font-bold text-slate-100 flex items-center gap-2">
             <AlertOctagon className="w-4 h-4 text-rose-400" />
@@ -232,7 +233,7 @@ export const DeadLetterQueuePanel: React.FC<DeadLetterQueuePanelProps> = ({ trig
             </tbody>
           </table>
         </div>
-      </div>
+      </Card>
     </div>
   );
 };

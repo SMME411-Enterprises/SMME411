@@ -79,11 +79,6 @@
     "modal": 0,
     "badge": 0
   },
-  "src/components/admin/OpsConsole.tsx": {
-    "card": 3,
-    "modal": 0,
-    "badge": 0
-  },
   "src/components/admin/OwnerGovernanceHub.tsx": {
     "card": 4,
     "modal": 0,

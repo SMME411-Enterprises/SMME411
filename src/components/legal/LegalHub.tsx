@@ -83,7 +83,7 @@ export default function LegalHub({ activeTab: propActiveTab }: LegalHubProps) {
   }, []);
 
   const SignInRequiredNotice = () => (
-    <Card className="p-8 bg-slate-900 border border-slate-800 space-y-3 rounded-2xl text-center">
+    <Card radius="2xl" padding="lg" className="space-y-3 text-center">
       <LockKeyhole className="w-8 h-8 text-slate-500 mx-auto" />
       <p className="text-sm text-slate-300 font-bold">Sign in to manage your personal data</p>
       <p className="text-xs text-slate-500 max-w-md mx-auto">
@@ -170,7 +170,7 @@ export default function LegalHub({ activeTab: propActiveTab }: LegalHubProps) {
             )}
 
             {activeTab === 'privacy' && (
-              <Card className="p-8 bg-slate-900 border border-slate-800 space-y-6 rounded-2xl">
+              <Card radius="2xl" padding="lg" className="space-y-6">
                 <div className="flex items-center gap-3 border-b border-slate-800 pb-5">
                   <span className="p-2 bg-indigo-500/10 text-indigo-400 rounded-xl">
                     <Lock className="w-6 h-6" />
@@ -248,7 +248,7 @@ export default function LegalHub({ activeTab: propActiveTab }: LegalHubProps) {
             )}
 
             {activeTab === 'terms' && (
-              <Card className="p-8 bg-slate-900 border border-slate-800 space-y-6 rounded-2xl">
+              <Card radius="2xl" padding="lg" className="space-y-6">
                 <div className="flex items-center gap-3 border-b border-slate-800 pb-5">
                   <span className="p-2 bg-indigo-500/10 text-indigo-400 rounded-xl">
                     <FileText className="w-6 h-6" />
@@ -324,7 +324,7 @@ export default function LegalHub({ activeTab: propActiveTab }: LegalHubProps) {
             )}
 
             {activeTab === 'refund' && (
-              <Card className="p-8 bg-slate-900 border border-slate-800 space-y-6 rounded-2xl">
+              <Card radius="2xl" padding="lg" className="space-y-6">
                 <div className="flex items-center gap-3 border-b border-slate-800 pb-5">
                   <span className="p-2 bg-indigo-500/10 text-indigo-400 rounded-xl">
                     <Receipt className="w-6 h-6" />

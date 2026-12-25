@@ -19,6 +19,7 @@ import {
   ChevronRight,
   Info
 } from 'lucide-react';
+import { Card } from '../ui/Card';
 
 export interface GpsLogPoint {
   id: string;
@@ -241,7 +242,7 @@ export function ShiftProductivityCard({
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
-          <div className="bg-slate-900 border border-slate-800 rounded-xl p-1 text-xs flex items-center">
+          <Card radius="xl" padding="none" className="p-1 text-xs flex items-center">
             <button
               onClick={() => setSelectedShiftView('today')}
               className={`px-3 py-1.5 rounded-lg font-bold transition-all ${
@@ -272,7 +273,7 @@ export function ShiftProductivityCard({
             >
               7-Day Avg
             </button>
-          </div>
+          </Card>
 
           <button
             type="button"

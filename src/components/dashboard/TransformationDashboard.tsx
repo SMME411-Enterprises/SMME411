@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import IdeaValidatorTool from './IdeaValidatorTool';
 import { TRUST_SCORE_BASELINE } from '../../lib/score/trustScale';
+import { Card } from '../ui/Card';
 
 // Neutral fallback for when no real business is passed in -- this used to
 // be a fabricated demo business ("Gugulethu Spaza Traders", trustScore
@@ -141,7 +142,7 @@ export default function TransformationDashboard({
       </div>
 
       {/* ROADMAP TIMELINE */}
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4" id="transformation-timeline">
+      <Card radius="2xl" padding="sm" className="shadow-xl space-y-4" id="transformation-timeline">
         <div className="flex justify-between items-center pb-2 border-b border-sidebar-border border-slate-800">
           <h3 className="text-sm font-bold text-slate-100 flex items-center gap-1.5">
             <Compass className="w-4 h-4 text-blue-400" />
@@ -191,10 +192,10 @@ export default function TransformationDashboard({
             );
           })}
         </div>
-      </div>
+      </Card>
 
       {/* AUTOMATED JOURNEY DIAGNOSTICS & AUDIT CONSOLE */}
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4" id="journey-diagnostics-compliance-scanner">
+      <Card radius="2xl" padding="sm" className="shadow-xl space-y-4" id="journey-diagnostics-compliance-scanner">
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-slate-800 pb-3">
           <div className="flex items-center gap-2">
             <Activity className="w-5 h-5 text-indigo-400 animate-pulse" />
@@ -404,7 +405,7 @@ export default function TransformationDashboard({
           </div>
         )}
 
-      </div>
+      </Card>
 
       {/* IDEA VALIDATOR AND STRATEGIC BLUEPRINT TOOL */}
       <IdeaValidatorTool 
@@ -417,7 +418,7 @@ export default function TransformationDashboard({
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6" id="unlocked-and-missions-grid">
         
         {/* CURRENT LIFE CYCLE SPECIFICATIONS */}
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4">
+        <Card radius="2xl" padding="sm" className="shadow-xl space-y-4">
           <h3 className="text-sm font-bold text-slate-200 border-b border-slate-800 pb-2">
             Current Stage: {STAGES[currentStageIndex]?.label}
           </h3>
@@ -481,10 +482,10 @@ export default function TransformationDashboard({
               🎉 Congratulations! You have unlocked and completed all township enterprise operational stages!
             </div>
           )}
-        </div>
+        </Card>
 
         {/* GROWTH COMPLIANCE MISSIONS */}
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4">
+        <Card radius="2xl" padding="sm" className="shadow-xl space-y-4">
           <div className="flex justify-between items-center border-b border-slate-800 pb-2">
             <h3 className="text-sm font-bold text-slate-100 flex items-center gap-1.5">
               Active Growth & Compliance Missions
@@ -542,7 +543,7 @@ export default function TransformationDashboard({
               ))
             )}
           </div>
-        </div>
+        </Card>
 
       </div>
 

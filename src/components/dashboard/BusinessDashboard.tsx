@@ -110,7 +110,7 @@ export default function BusinessDashboard({
       )}
 
       {/* DASHBOARD MODES ACTION BAR */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 bg-slate-900 border border-slate-800 p-4 rounded-2xl shadow-xl">
+      <Card radius="2xl" padding="sm" className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 shadow-xl">
         <div className="flex items-center gap-2">
           <Store className="w-5 h-5 text-emerald-400" />
           <div>
@@ -153,7 +153,7 @@ export default function BusinessDashboard({
             <span>Download Storefront QR Poster (PDF)</span>
           </button>
         </div>
-      </div>
+      </Card>
 
       {activeTab === 'csv_importer' ? (
         <CsvBatchImporter onBatchImported={() => setNotification({ msg: 'Batch spaza shop registrations saved offline successfully!', type: 'success' })} />
@@ -363,7 +363,7 @@ export default function BusinessDashboard({
             </div>
 
             {/* COMPLIANCE META BAR DISPLAY */}
-            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4">
+            <Card radius="2xl" padding="sm" className="shadow-xl space-y-4">
               <div className="border-b border-slate-800 pb-3 flex items-center justify-between">
                 <h3 className="font-extrabold text-slate-100 text-sm">Regulatory DNA Indicators</h3>
                 <span className="text-xxs text-emerald-400 bg-emerald-500/15 border border-emerald-500/25 px-2 py-0.5 rounded font-bold">
@@ -399,10 +399,10 @@ export default function BusinessDashboard({
                   </span>
                 </div>
               </div>
-            </div>
+            </Card>
 
             {/* CRITICAL STOCK ALERTS WIDGET */}
-            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4" id="inventor-alerts-panel">
+            <Card radius="2xl" padding="sm" className="shadow-xl space-y-4" id="inventor-alerts-panel">
               <div className="border-b border-slate-800 pb-3 flex justify-between items-center">
                 <h4 className="font-extrabold text-slate-100 text-sm">Low Stock Indicators</h4>
                 <span className="text-rose-400 text-xxs bg-rose-500/10 border border-rose-500/20 px-2 py-0.5 rounded font-bold uppercase select-none animate-pulse">
@@ -436,7 +436,7 @@ export default function BusinessDashboard({
                   );
                 })}
               </div>
-            </div>
+            </Card>
 
           </div>
 

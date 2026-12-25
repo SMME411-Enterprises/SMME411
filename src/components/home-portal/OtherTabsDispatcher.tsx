@@ -488,14 +488,14 @@ export function OtherTabsDispatcher({
 
       {localActiveTab === 'certificates' && (
         <div className="animate-slide-up w-full space-y-6">
-          <div className="bg-slate-900 border border-slate-800 p-6 rounded-2xl shadow-xl flex items-center justify-between">
+          <Card radius="2xl" padding="md" className="shadow-xl flex items-center justify-between">
             <div>
               <span className="text-[10px] font-mono text-indigo-400 uppercase tracking-widest font-bold">Cryptographic Credentials</span>
               <h1 className="text-2xl font-black text-white mt-1">SMME Verified Certificates Locker</h1>
               <p className="text-xs text-slate-400 mt-1">Audited, timestamped & SARS/CIPC cryptographically verified business documents.</p>
             </div>
             <Award className="w-8 h-8 text-amber-400" />
-          </div>
+          </Card>
           <CertificatesWidget onAction={(act) => triggerNotification("Certificate Export", `Action: ${act} requested`, "info")} />
           <BusinessAppsStore
             onTriggerNotification={(title, msg, type) => {
@@ -588,9 +588,9 @@ export function OtherTabsDispatcher({
       )}
 
       {(localActiveTab === 'knowledge_hub' || localActiveTab === 'knowledge') && (
-        <div className="animate-slide-up w-full bg-slate-900 border border-slate-800 p-6 rounded-3xl">
+        <Card radius="3xl" padding="md" className="animate-slide-up w-full">
           <KnowledgeHub businessId={businessInfo.id || 'biz-soweto-001'} />
-        </div>
+        </Card>
       )}
 
       {(localActiveTab === 'agent_orchestrator' || localActiveTab === 'agents') && (

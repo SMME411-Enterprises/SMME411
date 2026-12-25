@@ -27,6 +27,7 @@ import {
 } from 'lucide-react';
 import { getDirectoryService, DirectoryListing } from '../../lib/directory/directory-service';
 import { DirectoryUpgrade } from './DirectoryUpgrade';
+import { Card } from '../ui/Card';
 
 interface SearchFilters {
   query: string;
@@ -171,7 +172,7 @@ export function DirectorySearch() {
   return (
     <div className="space-y-6 text-left" id="directory-search-node">
       {/* Header card with styling */}
-      <div className="bg-slate-900 border border-slate-800 p-6 rounded-3xl relative overflow-hidden">
+      <Card radius="3xl" padding="md" className="relative">
         <div className="absolute right-0 top-0 w-64 h-64 bg-indigo-500/5 rounded-full blur-3xl pointer-events-none" />
         <div className="relative space-y-2">
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-indigo-500/10 text-indigo-400 rounded-full text-[10px] font-mono uppercase tracking-wider font-extrabold">
@@ -182,7 +183,7 @@ export function DirectorySearch() {
             Vetted, compliant enterprises across South Africa. Discover local services, query POPIA-registered information officers, and explore verified trust profiles.
           </p>
         </div>
-      </div>
+      </Card>
 
       {/* Main filter query controls and search bar */}
       <div className="space-y-4 bg-slate-950/90 border border-slate-800 p-5 rounded-2xl shadow-xl">
@@ -344,7 +345,7 @@ export function DirectorySearch() {
       {/* Elite Upgrade Modal */}
       {showUpgradeModal && (
         <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
-          <div className="relative w-full max-w-4xl bg-slate-900 border border-slate-800 rounded-3xl overflow-hidden my-8 shadow-2xl">
+          <Card radius="3xl" padding="none" className="relative w-full max-w-4xl my-8 shadow-2xl">
             <div className="p-4 bg-slate-950 border-b border-slate-800 flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Crown className="w-5 h-5 text-amber-400" />
@@ -363,7 +364,7 @@ export function DirectorySearch() {
             <div className="p-4 max-h-[80vh] overflow-y-auto scrollbar-thin">
               <DirectoryUpgrade onUpgrade={() => setShowUpgradeModal(false)} />
             </div>
-          </div>
+          </Card>
         </div>
       )}
 
@@ -477,9 +478,11 @@ export function DirectorySearch() {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {listings.map((listing) => {
           return (
-            <div
+            <Card
               key={listing.id}
-              className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden hover:border-slate-700 hover:shadow-xl transition-all cursor-pointer flex flex-col justify-between group"
+              radius="2xl"
+              padding="none"
+              className="hover:border-slate-700 hover:shadow-xl transition-all cursor-pointer flex flex-col justify-between group"
               onClick={() => {
                 setSelectedListing(listing);
                 setShowDetail(true);
@@ -551,7 +554,7 @@ export function DirectorySearch() {
                   </div>
                 )}
               </div>
-            </div>
+            </Card>
           );
         })}
       </div>
@@ -567,7 +570,7 @@ export function DirectorySearch() {
       {/* DETAIL MODAL */}
       {showDetail && selectedListing && (
         <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl max-w-2xl w-full max-h-[85vh] overflow-y-auto relative shadow-2xl" id="listing-detail-modal">
+          <Card radius="3xl" padding="none" className="max-w-2xl w-full max-h-[85vh] overflow-y-auto relative shadow-2xl" id="listing-detail-modal">
             {/* Close */}
             <button 
               onClick={() => setShowDetail(false)} 
@@ -675,7 +678,7 @@ export function DirectorySearch() {
                 )}
               </div>
             </div>
-          </div>
+          </Card>
         </div>
       )}
     </div>

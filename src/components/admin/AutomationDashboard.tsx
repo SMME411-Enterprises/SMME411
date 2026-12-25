@@ -1095,9 +1095,9 @@ export function AutomationDashboard() {
                   </button>
                 </div>
 
-                <div className="text-[11px] text-slate-300 leading-relaxed font-sans max-h-[160px] overflow-y-auto whitespace-pre-wrap select-text pr-2 bg-slate-900 border border-slate-800 rounded-xl p-3">
+                <Card radius="xl" padding="sm" className="text-[11px] text-slate-300 leading-relaxed font-sans max-h-[160px] overflow-y-auto whitespace-pre-wrap select-text pr-2">
                   {generatedOutput.content}
-                </div>
+                </Card>
                 
                 <div className="flex items-center justify-between text-[8px] font-mono text-slate-500">
                   <span>

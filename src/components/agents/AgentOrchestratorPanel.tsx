@@ -29,6 +29,7 @@ import type { AgentKnowledge } from '../../lib/agents/knowledge-loader';
 import { ActiveAgentsDashboard } from '../admin/ActiveAgentsDashboard';
 import { CloudAgent, deploymentEngine } from '../../lib/deployment/DeploymentEngine';
 import { api } from '../../lib/api/APIClient';
+import { Card } from '../ui/Card';
 
 interface AgentOrchestratorPanelProps {
   businessId?: string;
@@ -216,7 +217,7 @@ export function AgentOrchestratorPanel({
       </div>
 
       {/* SUB-NAVIGATION TABS */}
-      <div className="flex items-center gap-2 bg-slate-900 p-2 rounded-2xl border border-slate-800 overflow-x-auto">
+      <Card radius="2xl" padding="none" className="flex items-center gap-2 p-2 overflow-x-auto">
         {[
           { id: 'intents', label: 'Structured Agent Dispatch', icon: Zap },
           { id: 'daily', label: '24h Daily Orchestration', icon: Activity },
@@ -240,14 +241,14 @@ export function AgentOrchestratorPanel({
             </button>
           );
         })}
-      </div>
+      </Card>
 
       {/* TAB 1: STRUCTURED INTENTS */}
       {activeTab === 'intents' && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           
           {/* Left Controls */}
-          <div className="bg-slate-900 border border-slate-800 p-5 rounded-3xl space-y-4 lg:col-span-1">
+          <Card radius="3xl" padding="sm" className="space-y-4 lg:col-span-1">
             <h3 className="text-xs font-mono font-black uppercase text-indigo-400 tracking-wider">
               Select Agent Intent
             </h3>
@@ -310,10 +311,10 @@ export function AgentOrchestratorPanel({
               <Zap size={14} className={intentLoading ? 'animate-bounce' : ''} />
               <span>{intentLoading ? 'Processing Request...' : 'Dispatch Agent Intent'}</span>
             </button>
-          </div>
+          </Card>
 
           {/* Right Output Display */}
-          <div className="bg-slate-900 border border-slate-800 p-6 rounded-3xl space-y-4 lg:col-span-2">
+          <Card radius="3xl" padding="md" className="space-y-4 lg:col-span-2">
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
               <div className="flex items-center gap-2">
                 <Bot size={18} className="text-indigo-400" />
@@ -374,7 +375,7 @@ export function AgentOrchestratorPanel({
                 <p>Select an intent on the left and click "Dispatch Agent Intent" to test orchestration.</p>
               </div>
             )}
-          </div>
+          </Card>
 
         </div>
       )}
@@ -383,7 +384,7 @@ export function AgentOrchestratorPanel({
       {activeTab === 'daily' && (
         <div className="space-y-6">
           {!dailySummary ? (
-            <div className="bg-slate-900 border border-slate-800 p-8 rounded-3xl text-center space-y-4">
+            <Card radius="3xl" padding="none" className="p-8 text-center space-y-4">
               <Activity size={32} className="text-indigo-400 mx-auto" />
               <div className="space-y-1">
                 <h3 className="text-sm font-mono font-black uppercase text-slate-100">Run 24h Daily Multi-Agent Sync</h3>
@@ -398,14 +399,14 @@ export function AgentOrchestratorPanel({
               >
                 {dailyLoading ? 'Orchestrating...' : 'Execute Daily Sync'}
               </button>
-            </div>
+            </Card>
           ) : (
             <div className="space-y-6">
               {/* Daily Overview Grid */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 
                 {/* Health */}
-                <div className="bg-slate-900 border border-slate-800 p-5 rounded-3xl space-y-2">
+                <Card radius="3xl" padding="sm" className="space-y-2">
                   <div className="flex justify-between items-center text-xs font-mono uppercase text-slate-400">
                     <span>Business Health</span>
                     <Award size={16} className="text-amber-400" />
@@ -414,10 +415,10 @@ export function AgentOrchestratorPanel({
                     {dailySummary.health.health.score}<span className="text-xs font-normal text-slate-500">/100</span>
                   </div>
                   <p className="text-[10px] text-slate-400 font-sans">{dailySummary.health.recommendation}</p>
-                </div>
+                </Card>
 
                 {/* Opportunities */}
-                <div className="bg-slate-900 border border-slate-800 p-5 rounded-3xl space-y-2">
+                <Card radius="3xl" padding="sm" className="space-y-2">
                   <div className="flex justify-between items-center text-xs font-mono uppercase text-slate-400">
                     <span>Scanned Grants</span>
                     <TrendingUp size={16} className="text-emerald-400" />
@@ -428,10 +429,10 @@ export function AgentOrchestratorPanel({
                   <p className="text-[10px] text-slate-400 font-sans">
                     Top Program: {dailySummary.opportunities[0]?.name || 'No opportunities scanned yet'}
                   </p>
-                </div>
+                </Card>
 
                 {/* Compliance */}
-                <div className="bg-slate-900 border border-slate-800 p-5 rounded-3xl space-y-2">
+                <Card radius="3xl" padding="sm" className="space-y-2">
                   <div className="flex justify-between items-center text-xs font-mono uppercase text-slate-400">
                     <span>Compliance Standing</span>
                     <ShieldCheck size={16} className="text-indigo-400" />
@@ -440,7 +441,7 @@ export function AgentOrchestratorPanel({
                     {dailySummary.compliance.allCompliant ? 'Fully Compliant' : 'Action Required'}
                   </div>
                   <p className="text-[10px] text-slate-400 font-sans">{dailySummary.compliance.summary}</p>
-                </div>
+                </Card>
 
               </div>
 
@@ -482,7 +483,7 @@ export function AgentOrchestratorPanel({
       {/* TAB 4: KNOWLEDGE BASE & RULES */}
       {activeTab === 'knowledge' && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div className="bg-slate-900 border border-slate-800 p-5 rounded-3xl space-y-3 lg:col-span-1">
+          <Card radius="3xl" padding="sm" className="space-y-3 lg:col-span-1">
             <h3 className="text-xs font-mono font-black uppercase text-indigo-400 tracking-wider">
               Select Agent Knowledge Source
             </h3>
@@ -505,9 +506,9 @@ export function AgentOrchestratorPanel({
                 {agent.label}
               </button>
             ))}
-          </div>
+          </Card>
 
-          <div className="bg-slate-900 border border-slate-800 p-6 rounded-3xl space-y-4 lg:col-span-2">
+          <Card radius="3xl" padding="md" className="space-y-4 lg:col-span-2">
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
               <h3 className="text-xs font-mono font-black uppercase text-slate-100">Loaded Knowledge Structures</h3>
               <span className="text-[10px] font-mono text-slate-400">Agent: {selectedAgentKnowledge}</span>
@@ -538,7 +539,7 @@ export function AgentOrchestratorPanel({
                 </div>
               </div>
             ) : null}
-          </div>
+          </Card>
         </div>
       )}
 

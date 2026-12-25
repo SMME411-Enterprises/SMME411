@@ -68,6 +68,11 @@ export interface FunderApplication {
     complianceScore: number;
     registrationStatus: string;
     coursesFinished?: number;
+    // Only present on applications submitted via FundingApplicationService
+    // (ApplicationSnapshot.ts) -- see AlternativeCreditFile.ts. Absent on
+    // applications submitted via the older AutomatedApplicationProcessor
+    // path in this same file's module.
+    alternativeCreditFile?: import('../funding/AlternativeCreditFile').AlternativeCreditFile;
   };
   funderDecision?: {
     approvedAmount?: number;

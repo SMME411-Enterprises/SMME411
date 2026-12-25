@@ -37,8 +37,10 @@ import { requireAdminRole, requireAuthenticatedUser, requireAgencyRole } from '.
 import { getOrCreateOwnBusiness } from '../lib/business-ownership.js';
 import { logInfo, logWarn, logError } from '../../src/lib/logger.js';
 import { upsertBusinessNode, upsertNode, upsertEdge } from '../lib/business-graph.js';
-import { publicRateLimit } from '../../src/middleware/rate-limit.ts';
+import { publicRateLimit, keyedRateLimit } from '../../src/middleware/rate-limit.ts';
 import { isUnsafeWebhookUrl } from '../lib/webhookAuth.js';
+import { computeVerificationSources } from './public.js';
+import { buildAlternativeCreditFile } from '../../src/lib/funding/AlternativeCreditFile.js';
 
 const router = Router();
 
@@ -299,6 +301,170 @@ router.get('/me-by-key/commission', requirePartnerApiKey, async (req, res) => {
     res.status(500).json({ success: false, error: err.message });
   }
 });
+
+// audit_logs' real columns (004_tenant_isolation.sql) are business_id/
+// action/actor/metadata -- this is a third-party credential reading a
+// specific business's verification data, so every lookup gets its own
+// row (actor identifies which partner, metadata carries the rest) rather
+// than relying on this file's own logInfo, which never persists anywhere
+// a business owner or admin could later audit "who looked up my data".
+// Never allowed to fail the request it's logging -- a logging hiccup
+// must not block a real partner API response.
+async function logPartnerApiAccess(partnerId, businessId, action) {
+  try {
+    await supabase.from('audit_logs').insert({
+      business_id: businessId,
+      action,
+      actor: `partner:${partnerId}`,
+      metadata: { partnerId }
+    });
+  } catch (e) {
+    logWarn('[Partners] audit_logs write failed (non-fatal):', e.message);
+  }
+}
+
+// requirePartnerApiKey only proves the caller holds a valid, active
+// partner key -- it says nothing about which businesses that partner is
+// actually entitled to see. A partner_referrals row only ever gets a
+// business_id once an admin has verified a real referral against that
+// business (POST /referrals/:id/verify, see this file's header comment),
+// so "a verified referral exists between this partner and this business"
+// is the one real, admin-vetted relationship available to check against.
+// Without this, any active partner (including the fintech/NGO types
+// 507_partner_api_fintech_ngo_types.sql just opened this API up to) could
+// pull any business's data by id with no relationship to it at all --
+// business ids aren't a secret (backend/routes/public.js's public
+// directory returns them for every published listing).
+async function partnerHasVerifiedReferralTo(partnerId, businessId) {
+  const { data, error } = await supabase
+    .from('partner_referrals')
+    .select('id')
+    .eq('partner_id', partnerId)
+    .eq('business_id', businessId)
+    .in('status', ['onboarded', 'funded'])
+    .limit(1)
+    .maybeSingle();
+  if (error) throw error;
+  return !!data;
+}
+
+// The actual "look up a business's verification status" read this whole
+// Partner API exists for -- the same real data backend/routes/public.js's
+// GET /business/:id already serves (identity, verifiedDNA, certificates),
+// reusing its computeVerificationSources() rather than a second copy, plus
+// the real trust score (trust_score_history.overall_score -- businesses.
+// trust_score is the stale, ad-hoc-updated column ApplicationSnapshot.ts
+// and AlternativeCreditFile.ts already avoid; no reason for this new
+// route to read it either) and the real multi-channel cash-flow profile
+// from AlternativeCreditFile.ts. Unlike the fully-public /business/:id
+// route, every call here is tied to a specific, active, admin-vetted
+// partner and audit-logged against the business it looked up -- and,
+// unlike that public route, it also returns alternativeCreditFile, which
+// has no other public exposure anywhere, so it's gated on a verified
+// referral relationship rather than being open to any partner for any id.
+router.get(
+  '/me-by-key/business-lookup/:id',
+  requirePartnerApiKey,
+  keyedRateLimit('/api/partners/me-by-key/business-lookup/:id', (req) => req.apiKeyPartner?.id),
+  async (req, res) => {
+    try {
+      const { data: business, error } = await supabase
+        .from('businesses')
+        .select('*')
+        .eq('id', req.params.id)
+        .maybeSingle();
+      if (error) throw error;
+      if (!business) return res.status(404).json({ success: false, error: 'Business not found' });
+
+      const hasRelationship = await partnerHasVerifiedReferralTo(req.apiKeyPartner.id, business.id);
+      if (!hasRelationship) {
+        return res.status(403).json({ success: false, error: 'No verified referral relationship with this business.' });
+      }
+
+      const [{ data: bankRow }, certRowsResult, { data: trustRow }, creditFile] = await Promise.all([
+        supabase.from('bank_accounts').select('id').eq('business_id', business.id).eq('verification_status', 'verified').limit(1).maybeSingle(),
+        supabase.from('certificates').select('certificate_number, level, issue_date, expiry_date, status').eq('business_id', business.id).eq('status', 'active').order('issue_date', { ascending: false }),
+        supabase.from('trust_score_history').select('overall_score').eq('business_id', business.id).order('calculated_at', { ascending: false }).limit(1).maybeSingle(),
+        buildAlternativeCreditFile(business.id).catch((e) => {
+          logWarn('[Partners] alternative credit file build failed for business-lookup:', e.message);
+          return null;
+        })
+      ]);
+
+      await logPartnerApiAccess(req.apiKeyPartner.id, business.id, 'partner_api_business_lookup');
+
+      res.json({
+        success: true,
+        business: {
+          id: business.id,
+          name: business.business_name || null,
+          sector: business.industry || null,
+          location: business.location || null,
+          registrationNumber: business.registration_number || null,
+          established: business.created_at ? String(business.created_at).slice(0, 4) : null
+        },
+        verifiedDNA: {
+          trustScore: trustRow?.overall_score ?? 0,
+          verificationSources: computeVerificationSources(business, !!bankRow),
+          lastVerified: new Date().toISOString()
+        },
+        certificates: certRowsResult.data || [],
+        alternativeCreditFile: creditFile
+      });
+    } catch (err) {
+      logError('[Partners] GET /me-by-key/business-lookup/:id failed:', err.message);
+      res.status(500).json({ success: false, error: err.message });
+    }
+  }
+);
+
+// Lets a partner submit a referral via their API key rather than needing
+// a signed-in SMME411 user session -- the actual gap the architecture
+// survey for this feature found: POST /:partnerId/referrals already
+// exists but requires requireAuthenticatedUser, so no machine-to-machine
+// caller could ever use it. Same real insert shape as that route
+// (partner_referrals, status always starts 'pending', commission read
+// from the partner's own admin-set rate, never from the request body),
+// scoped to req.apiKeyPartner.id -- never a client-supplied partnerId, so
+// one partner's key can only ever create referrals attributed to itself.
+router.post(
+  '/me-by-key/referrals',
+  requirePartnerApiKey,
+  keyedRateLimit('/api/partners/me-by-key/referrals', (req) => req.apiKeyPartner?.id),
+  async (req, res) => {
+    try {
+      const body = req.body || {};
+      if (!body.name) {
+        return res.status(400).json({ success: false, error: 'Business name is required' });
+      }
+
+      const partner = req.apiKeyPartner;
+      const id = `ref-${crypto.randomUUID()}`;
+      const row = {
+        id,
+        partner_id: partner.id,
+        business_id: null,
+        submitted_business_name: body.name,
+        submitted_owner_name: body.ownerName || null,
+        submitted_location: body.location || null,
+        submitted_employees: body.employees !== undefined ? Number(body.employees) : null,
+        submitted_revenue: body.revenue !== undefined ? Number(body.revenue) : null,
+        status: 'pending',
+        commission: Number(partner.commission) || 0,
+        submitted_by: null
+      };
+
+      const { data, error } = await supabase.from('partner_referrals').insert(row).select('*').single();
+      if (error) throw error;
+
+      logInfo(`[Partners] New referral ${id} submitted via API key for partner ${partner.id} -- unverified, pending admin confirmation.`);
+      res.json({ success: true, referral: toReferralJson(data) });
+    } catch (err) {
+      logError('[Partners] POST /me-by-key/referrals failed:', err.message);
+      res.status(500).json({ success: false, error: err.message });
+    }
+  }
+);
 
 // Public, unauthenticated -- deliberately returns only the minimum needed
 // for a referral-link landing page (src/components/agency/

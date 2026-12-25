@@ -13,13 +13,20 @@ import { Handshake, Loader2, CheckCircle2, AlertTriangle } from 'lucide-react';
 import { agencyDistributionNetwork } from '../../lib/partners/AgencyDistribution';
 import { Card } from '../ui/Card';
 
-const PARTNER_TYPES: { value: '' | 'sefa' | 'nyda' | 'seda' | 'dti' | 'municipality'; label: string }[] = [
+// 'fintech'/'ngo' added alongside the original 5 government-agency codes
+// (507_partner_api_fintech_ngo_types.sql) -- the new Partner API
+// (backend/routes/partners.js's business-lookup/referral-by-key routes)
+// is explicitly for external fintechs and NGOs, who previously couldn't
+// even apply: the DB's own CHECK constraint rejected any other type.
+const PARTNER_TYPES: { value: '' | 'sefa' | 'nyda' | 'seda' | 'dti' | 'municipality' | 'fintech' | 'ngo'; label: string }[] = [
   { value: '', label: 'Select a partner type...' },
   { value: 'sefa', label: 'SEFA' },
   { value: 'nyda', label: 'NYDA' },
   { value: 'seda', label: 'SEDA' },
   { value: 'dti', label: 'DTI' },
   { value: 'municipality', label: 'Municipality' },
+  { value: 'fintech', label: 'Fintech / Lender' },
+  { value: 'ngo', label: 'NGO' },
 ];
 
 export default function PartnerApplicationForm() {
@@ -27,7 +34,7 @@ export default function PartnerApplicationForm() {
   const [contactName, setContactName] = useState('');
   const [contactEmail, setContactEmail] = useState('');
   const [contactPhone, setContactPhone] = useState('');
-  const [partnerType, setPartnerType] = useState<'' | 'sefa' | 'nyda' | 'seda' | 'dti' | 'municipality'>('');
+  const [partnerType, setPartnerType] = useState<'' | 'sefa' | 'nyda' | 'seda' | 'dti' | 'municipality' | 'fintech' | 'ngo'>('');
   const [message, setMessage] = useState('');
 
   const [submitting, setSubmitting] = useState(false);

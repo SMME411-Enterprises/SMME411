@@ -11,6 +11,7 @@ import { dispatchToMake } from '../../lib/make-dispatcher.js';
 import { maybeSendTrustScoreUpdateEmail } from '../../lib/trust-score-notifications.js';
 import { validateSouthAfricanId } from '../../../src/lib/validation/southAfricanId.ts';
 import { isValidCipcNumberFormat } from '../../../src/lib/validation/cipcNumber.ts';
+import { integrationHealth } from '../../../src/lib/resilience/integrationHealth.ts';
 
 const router = Router();
 const trustService = new TrustStackService();
@@ -973,8 +974,14 @@ router.post('/verify/smile-identity', async (req, res) => {
         if (!smileRes.ok) {
           const errBody = await smileRes.text();
           apiErrorMessage = `Smile Identity returned status ${smileRes.status}: ${errBody.slice(0, 150)}`;
+          // An HTTP-level failure is the provider itself malfunctioning --
+          // a semantic "face didn't match" result below is NOT this, since
+          // that's the integration working correctly and returning a real
+          // rejection, not an outage.
+          integrationHealth.recordFailure('smile_identity', new Error(apiErrorMessage));
         } else {
           const smileData = await smileRes.json();
+          integrationHealth.recordSuccess('smile_identity');
           const isMatch = smileData?.ResultCode === '1012' || (smileData?.ResultText && smileData.ResultText.toLowerCase().includes('pass'));
           if (isMatch) {
             verificationSuccess = true;
@@ -992,6 +999,7 @@ router.post('/verify/smile-identity', async (req, res) => {
         }
       } catch (err) {
         apiErrorMessage = `Smile Identity network error: ${err.message}`;
+        integrationHealth.recordFailure('smile_identity', err);
       }
     } else if (hasIiDENTIFiiKey) {
       providerUsed = 'iiDENTIFii';
@@ -1012,8 +1020,10 @@ router.post('/verify/smile-identity', async (req, res) => {
         if (!iiRes.ok) {
           const errBody = await iiRes.text();
           apiErrorMessage = `iiDENTIFii returned status ${iiRes.status}: ${errBody.slice(0, 150)}`;
+          integrationHealth.recordFailure('smile_identity', new Error(apiErrorMessage));
         } else {
           const iiData = await iiRes.json();
+          integrationHealth.recordSuccess('smile_identity');
           if (iiData?.similarityScore >= 80 || iiData?.verified === true) {
             verificationSuccess = true;
             confidence = iiData?.similarityScore || 97.5;
@@ -1030,6 +1040,7 @@ router.post('/verify/smile-identity', async (req, res) => {
         }
       } catch (err) {
         apiErrorMessage = `iiDENTIFii network error: ${err.message}`;
+        integrationHealth.recordFailure('smile_identity', err);
       }
     }
 

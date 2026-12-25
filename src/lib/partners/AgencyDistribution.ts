@@ -18,7 +18,11 @@ import { supabase } from '../db/supabase';
 export interface AgencyPartner {
   id: string;
   name: string;
-  type: 'sefa' | 'nyda' | 'seda' | 'dti' | 'municipality';
+  // 'fintech'/'ngo' added alongside the original 5 government-agency codes
+  // (507_partner_api_fintech_ngo_types.sql) -- the Partner API
+  // (backend/routes/partners.js's business-lookup/referral-by-key routes)
+  // is explicitly for external fintechs and NGOs.
+  type: 'sefa' | 'nyda' | 'seda' | 'dti' | 'municipality' | 'fintech' | 'ngo';
   region: string;
   contactPerson: string;
   email: string;
@@ -240,7 +244,7 @@ export class AgencyDistributionNetwork {
     contactName: string;
     contactEmail: string;
     contactPhone?: string;
-    partnerType?: 'sefa' | 'nyda' | 'seda' | 'dti' | 'municipality';
+    partnerType?: 'sefa' | 'nyda' | 'seda' | 'dti' | 'municipality' | 'fintech' | 'ngo';
     message?: string;
   }): Promise<{ success: boolean; applicationId?: string; error?: string }> {
     try {

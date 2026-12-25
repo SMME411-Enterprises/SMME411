@@ -8,9 +8,23 @@ import { TrustScoreEngine } from '../../src/lib/trust/TrustScoreEngine.js';
 import { safeCompareHmac, getRawBody } from '../lib/webhookAuth.js';
 import { maybeSendTrustScoreUpdateEmail } from '../lib/trust-score-notifications.js';
 import { getFinancialTrustCentre } from '../../src/lib/financial/financial-trust-centre.js';
+import { withRetry } from '../../src/lib/resilience/withRetry.ts';
+import { integrationHealth } from '../../src/lib/resilience/integrationHealth.ts';
 
 const router = Router();
 const trustScoreEngine = new TrustScoreEngine();
+
+// supabase.rpc() isn't wrapped by backend/shared.js's createSafeSupabaseClient
+// proxy (that Proxy only intercepts .from() chains), so a transient
+// connection error here throws straight out, unlike every other query in
+// this file. Every wallet-balance call below goes through this instead of
+// a bare supabase.rpc() so a brief Supabase blip during a real money debit/
+// credit/rollback self-heals rather than failing the whole /vas/sell call.
+async function applyKazangWalletBalanceDelta(params) {
+  return withRetry(() => supabase.rpc('apply_kazang_wallet_balance_delta', params), {
+    delaysMs: [300, 900]
+  });
+}
 
 const isProductionEnv = process.env.NODE_ENV === 'production';
 
@@ -207,7 +221,7 @@ async function completeKazangTransaction(id, { customerCell, customerNetwork, ka
   // be blocked by the function's own insufficient-funds floor -- it also
   // creates the wallet row on first touch, starting at 0, same as the
   // replaced insert-if-missing branch.
-  const { data: newBalanceRaw, error: creditErr } = await supabase.rpc('apply_kazang_wallet_balance_delta', {
+  const { data: newBalanceRaw, error: creditErr } = await applyKazangWalletBalanceDelta({
     p_business_id: businessId,
     p_amount: commission,
     p_allow_negative: true
@@ -878,7 +892,7 @@ router.post('/vas/sell', requireAuthenticatedUser, async (req, res) => {
     // stored balance from going negative). This locks the row, checks
     // and applies the debit in one statement, and creates the wallet row
     // on first touch (starting at 0) if it doesn't exist yet.
-    const { data: debitedBalanceRaw, error: debitErr } = await supabase.rpc('apply_kazang_wallet_balance_delta', {
+    const { data: debitedBalanceRaw, error: debitErr } = await applyKazangWalletBalanceDelta({
       p_business_id: business.id,
       p_amount: -amountNum,
       p_allow_negative: false
@@ -920,7 +934,7 @@ router.post('/vas/sell', requireAuthenticatedUser, async (req, res) => {
       // than resetting to the pre-debit snapshot, which could otherwise
       // stomp over a concurrent, unrelated balance change that landed in
       // between.
-      const { error: rollbackErr } = await supabase.rpc('apply_kazang_wallet_balance_delta', {
+      const { error: rollbackErr } = await applyKazangWalletBalanceDelta({
         p_business_id: business.id,
         p_amount: amountNum,
         p_allow_negative: true
@@ -956,6 +970,7 @@ router.post('/vas/sell', requireAuthenticatedUser, async (req, res) => {
           throw new Error(`Kazang API error: ${response.statusText} (${response.status})`);
         }
         const gatewayResp = await response.json();
+        integrationHealth.recordSuccess('kazang');
 
         await supabase.from('kazang_transactions').update({
           kazang_ref: gatewayResp.ID || null,
@@ -977,12 +992,13 @@ router.post('/vas/sell', requireAuthenticatedUser, async (req, res) => {
         // of silently completing as if a sale happened. Same atomic
         // credit-back as the rollback above, not a reset to a stale
         // snapshot.
-        const { error: rollbackErr } = await supabase.rpc('apply_kazang_wallet_balance_delta', {
+        const { error: rollbackErr } = await applyKazangWalletBalanceDelta({
           p_business_id: business.id,
           p_amount: amountNum,
           p_allow_negative: true
         });
         if (rollbackErr) console.error('[Kazang] Failed to roll back debit after gateway failure:', rollbackErr.message);
+        integrationHealth.recordFailure('kazang', gatewayErr);
         await supabase.from('kazang_transactions').update({
           status: 'failed',
           updated_at: new Date().toISOString()
@@ -1019,7 +1035,7 @@ router.post('/vas/sell', requireAuthenticatedUser, async (req, res) => {
     // balance -- same RPC as the debit above, rather than a plain
     // read-then-write that could race against another concurrent
     // operation on this wallet.
-    const { data: creditedBalanceRaw, error: creditErr } = await supabase.rpc('apply_kazang_wallet_balance_delta', {
+    const { data: creditedBalanceRaw, error: creditErr } = await applyKazangWalletBalanceDelta({
       p_business_id: business.id,
       p_amount: commission,
       p_allow_negative: true

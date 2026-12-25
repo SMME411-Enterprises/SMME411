@@ -44,6 +44,7 @@ jest.mock('../../../src/lib/funding/ApplicationSnapshot.js', () => ({
 
 import { app } from '../../../backend/server.js';
 import { getOrCreateOwnBusiness } from '../../../backend/lib/business-ownership.js';
+import { internalEventBus } from '../../../src/lib/events/internalEventBus';
 
 const AUTH = { Authorization: 'Bearer valid_trader_token' };
 
@@ -113,6 +114,20 @@ describe('POST /api/funding/:applicationId/review (backend/routes/funding.js)', 
     expect(res.body.success).toBe(true);
     expect(res.body.decision).toBe('approved');
     expect(mockReviewApplication).toHaveBeenCalledWith('app-1', OWN_BUSINESS_ID);
+  });
+
+  test('publishes funding_decision on the internal event bus so other features can react', async () => {
+    mockReviewApplication.mockResolvedValue({ decision: 'approved', amountApproved: 15000 });
+    const handler = jest.fn();
+    const unsubscribe = internalEventBus.subscribe('funding_decision', handler);
+    try {
+      await request(app).post('/api/funding/app-1/review').set(AUTH).send({}).expect(200);
+      expect(handler).toHaveBeenCalledWith(
+        expect.objectContaining({ businessId: OWN_BUSINESS_ID, applicationId: 'app-1', decision: 'approved', source: 'web' })
+      );
+    } finally {
+      unsubscribe();
+    }
   });
 
   test('surfaces a real service error (e.g. application not found) instead of a fake decision', async () => {

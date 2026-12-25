@@ -195,6 +195,7 @@ import { adminVerificationReviewRoutes } from './routes/admin/verification-revie
 import { adminBusinessGraphRoutes } from './routes/admin/business-graph.js';
 import { adminBusinessRulesRoutes } from './routes/admin/business-rules.js';
 import { adminSystemAlertsRoutes } from './routes/admin/system-alerts.js';
+import { adminIntegrationHealthRoutes } from './routes/admin/integration-health.js';
 import { crmRoutes } from './routes/crm.js';
 import coreLegacyRoutes from './routes/core-legacy.js';
 import { agentRoutes } from './routes/agents.js';
@@ -522,6 +523,7 @@ app.use('/api/admin/verification', adminVerificationReviewRoutes);
 app.use('/api/admin/business-graph', adminBusinessGraphRoutes);
 app.use('/api/admin/business-rules', adminBusinessRulesRoutes);
 app.use('/api/admin/system-alerts', adminSystemAlertsRoutes);
+app.use('/api/admin/integration-health', adminIntegrationHealthRoutes);
 app.use('/api/crm', crmRoutes);
 
 // Dedicated CSRF Token endpoint

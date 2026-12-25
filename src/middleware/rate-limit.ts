@@ -1,4 +1,5 @@
 // src/middleware/rate-limit.ts
+import type { Request, Response, NextFunction } from 'express';
 
 // Robust fallback memory-store for rate limits if Redis isn't configured
 const localMemoryStore = new Map<string, { count: number; resetAt: number }>();
@@ -55,7 +56,15 @@ const rateLimits: Record<string, { windowMs: number; maxRequests: number }> = {
   // own insert, so a cap here limits how fast an unbounded-growth or
   // retry-storm scenario can run even before that's fixed at the DB layer.
   '/api/automation/test': { windowMs: 60 * 1000, maxRequests: 10 },
-  '/api/make/webhook': { windowMs: 60 * 1000, maxRequests: 30 }
+  '/api/make/webhook': { windowMs: 60 * 1000, maxRequests: 30 },
+  // Partner API (requirePartnerApiKey, backend/routes/partners.js) --
+  // these previously had no limiter of their own beyond the blanket
+  // Express-level sensitiveLimiter on the whole /me-by-key path, which
+  // can't tell one partner's traffic from another's. Keyed by partner id
+  // (see partnerRateLimit below), not IP, so one partner's volume never
+  // throttles another's.
+  '/api/partners/me-by-key/business-lookup/:id': { windowMs: 60 * 1000, maxRequests: 30 },
+  '/api/partners/me-by-key/referrals': { windowMs: 60 * 1000, maxRequests: 20 }
 };
 
 export async function checkRateLimit(endpoint: string, ip: string): Promise<{ allowed: boolean; remaining: number }> {
@@ -104,6 +113,25 @@ export function publicRateLimit(endpoint: string) {
   return async (req: any, res: any, next: any) => {
     const ip = req.ip || req.socket?.remoteAddress || 'unknown';
     const { allowed, remaining } = await checkRateLimit(endpoint, ip);
+    res.setHeader('X-RateLimit-Remaining', String(remaining));
+    if (!allowed) {
+      return res.status(429).json({ success: false, error: 'Too many requests. Please try again shortly.' });
+    }
+    next();
+  };
+}
+
+// Same checkRateLimit() budget tracking as publicRateLimit, but keyed by
+// the authenticated caller's own id (e.g. req.apiKeyPartner.id) instead of
+// IP -- for routes behind a per-caller credential (like requirePartnerApiKey
+// in backend/routes/partners.js) where IP is the wrong dimension: several
+// partners can legitimately share an IP (same office/NAT), and one
+// partner's own traffic can come from many IPs. Must run AFTER the auth
+// middleware that sets the id, since it reads it from the request.
+export function keyedRateLimit(endpoint: string, getCallerId: (req: Request) => string | null | undefined) {
+  return async (req: Request, res: Response, next: NextFunction) => {
+    const callerId = getCallerId(req) || 'unknown';
+    const { allowed, remaining } = await checkRateLimit(endpoint, callerId);
     res.setHeader('X-RateLimit-Remaining', String(remaining));
     if (!allowed) {
       return res.status(429).json({ success: false, error: 'Too many requests. Please try again shortly.' });

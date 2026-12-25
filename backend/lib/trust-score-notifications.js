@@ -20,9 +20,19 @@ import { emailQueue, defaultFrom } from '../config/email.js';
 import { emailTemplates } from '../config/email-templates.js';
 import { logWarn } from '../../src/lib/logger.js';
 import { dispatchToMake } from './make-dispatcher.js';
+import { internalEventBus } from '../../src/lib/events/internalEventBus.ts';
 
-// Fire-and-forget: never throws, never blocks the caller's response.
-export async function maybeSendTrustScoreUpdateEmail(businessId, result) {
+// Fire-and-forget: never throws, never blocks the caller's response. This
+// is the one chokepoint every real tier-crossing caller funnels through
+// (see header comment above), so it's also the one place that needs to
+// publish 'trust_score_updated' on the internal event bus (src/lib/events/
+// internalEventBus.ts) for every feature that touches a trust score --
+// any other feature wanting to react just subscribes once here instead of
+// each of those ~10 call sites remembering to publish it themselves.
+// `source` defaults to 'web' since every call site except WhatsApp's is a
+// signed-in HTTP route; WhatsApp's own call (backend/routes/whatsapp.js's
+// notifyTrustScoreUpdateIfAny) passes 'whatsapp' explicitly.
+export async function maybeSendTrustScoreUpdateEmail(businessId, result, source = 'web') {
   try {
     // Only fires on an actual upgrade, never a downgrade (e.g. reversing a
     // voided ledger entry can cross a tier boundary downward too) --
@@ -37,6 +47,14 @@ export async function maybeSendTrustScoreUpdateEmail(businessId, result) {
       previous_score: result.previousScore,
       overall_score: result.overall
     }, businessId).catch(() => {});
+
+    internalEventBus.publish('trust_score_updated', {
+      businessId,
+      previousScore: result.previousScore,
+      newScore: result.overall,
+      tier: result.level,
+      source
+    });
 
     // `businesses` has no `name` or `email` column anywhere in
     // supabase/migrations/*.sql (only `business_name` and `user_id` are

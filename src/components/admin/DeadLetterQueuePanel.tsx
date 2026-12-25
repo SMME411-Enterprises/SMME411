@@ -44,8 +44,8 @@ export const DeadLetterQueuePanel: React.FC<DeadLetterQueuePanelProps> = ({ trig
       setIntegrations(healthRes.integrations);
       setScope(healthRes.scope);
       setDlq(dlqItems);
-    } catch (err: any) {
-      setError(err?.message || 'Could not load integration health.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not load integration health.');
     } finally {
       setLoading(false);
     }

@@ -99,7 +99,7 @@ export async function generateFastGeminiResponse(
         model: 'gemini-3.5-flash',
         latencyMs: Date.now() - startTime
       };
-    } catch (fallbackError: any) {
+    } catch (fallbackError) {
       integrationHealth.recordFailure('gemini_ai', fallbackError);
       throw fallbackError;
     }

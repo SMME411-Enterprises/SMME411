@@ -1,4 +1,5 @@
 // src/middleware/rate-limit.ts
+import type { Request, Response, NextFunction } from 'express';
 
 // Robust fallback memory-store for rate limits if Redis isn't configured
 const localMemoryStore = new Map<string, { count: number; resetAt: number }>();
@@ -127,8 +128,8 @@ export function publicRateLimit(endpoint: string) {
 // partners can legitimately share an IP (same office/NAT), and one
 // partner's own traffic can come from many IPs. Must run AFTER the auth
 // middleware that sets the id, since it reads it from the request.
-export function keyedRateLimit(endpoint: string, getCallerId: (req: any) => string | null | undefined) {
-  return async (req: any, res: any, next: any) => {
+export function keyedRateLimit(endpoint: string, getCallerId: (req: Request) => string | null | undefined) {
+  return async (req: Request, res: Response, next: NextFunction) => {
     const callerId = getCallerId(req) || 'unknown';
     const { allowed, remaining } = await checkRateLimit(endpoint, callerId);
     res.setHeader('X-RateLimit-Remaining', String(remaining));

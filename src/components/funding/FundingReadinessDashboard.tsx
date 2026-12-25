@@ -255,8 +255,8 @@ export default function FundingReadinessDashboard({ businessInfo, salesList }: F
   // their application got referred instead of approved.
   useEffect(() => {
     let cancelled = false;
-    api.get('/funding/credit-file')
-      .then((res: any) => {
+    api.get<{ creditFile?: AlternativeCreditFile }>('/funding/credit-file')
+      .then((res) => {
         if (!cancelled && res?.creditFile) setCreditFile(res.creditFile);
       })
       .catch(() => {})

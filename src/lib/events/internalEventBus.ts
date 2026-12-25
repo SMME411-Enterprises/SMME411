@@ -72,8 +72,8 @@ class InternalEventBus extends EventEmitter {
     event: K,
     handler: (payload: InternalEventMap[K]) => void
   ): () => void {
-    this.on(event, handler as (...args: any[]) => void);
-    return () => this.off(event, handler as (...args: any[]) => void);
+    this.on(event, handler as (...args: unknown[]) => void);
+    return () => this.off(event, handler as (...args: unknown[]) => void);
   }
 }
 

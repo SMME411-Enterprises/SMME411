@@ -2,6 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import BackButton from '../ui/BackButton';
+import { Card } from '../ui/Card';
 import {
   Building,
   TrendingUp,
@@ -304,7 +305,7 @@ export function MunicipalityOS({ municipalityId = 'muni-soweto', wardQuery, onTr
   };
 
   return (
-    <div className="municipality-os bg-slate-900 border border-slate-800 rounded-3xl overflow-hidden shadow-2xl p-6 space-y-6 max-w-7xl mx-auto">
+    <Card radius="3xl" padding="none" className="municipality-os overflow-hidden shadow-2xl p-6 space-y-6 max-w-7xl mx-auto">
       {/* Back and Close buttons */}
       <div className="flex justify-between items-center w-full mb-4 border-b border-slate-950 pb-4">
         <BackButton showClose showHome id="muni-back-btn" />
@@ -613,6 +614,6 @@ export function MunicipalityOS({ municipalityId = 'muni-soweto', wardQuery, onTr
         </button>
       </div>
 
-    </div>
+    </Card>
   );
 }

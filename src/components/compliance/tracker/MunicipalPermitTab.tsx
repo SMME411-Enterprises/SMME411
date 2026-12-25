@@ -13,6 +13,7 @@ import React from 'react';
 import { FileCheck, Landmark, Users, RefreshCw, ArrowRight, AlertTriangle, ShieldCheck, Award, Check, Printer } from 'lucide-react';
 import { BusinessInfo } from '../../../types';
 import { RealMunicipalLicenceApplication } from '../RealMunicipalLicenceApplication';
+import { Card } from '../../ui/Card';
 
 export interface UploadedDocsState {
   cipc: boolean;
@@ -283,7 +284,7 @@ export function MunicipalPermitTab({
             {/* STEP 2: GPS Spatial Geotagging */}
             {wizardStep === 2 && (
               <div className="space-y-4">
-                <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 text-center space-y-4">
+                <Card radius="xl" padding="sm" className="text-center space-y-4">
                   <div className="mx-auto w-10 h-10 rounded-full bg-indigo-500/10 flex items-center justify-center text-indigo-400">
                     <Landmark className="w-5 h-5" />
                   </div>
@@ -334,7 +335,7 @@ export function MunicipalPermitTab({
                   {geoError && (
                     <p className="text-rose-400 text-[10px] font-mono max-w-sm mx-auto">{geoError}</p>
                   )}
-                </div>
+                </Card>
 
                 <div className="flex justify-between pt-2">
                   <button
@@ -453,7 +454,7 @@ export function MunicipalPermitTab({
             {/* STEP 4: Municipal Fee & Final Issue */}
             {wizardStep === 4 && (
               <div className="space-y-4">
-                <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-4">
+                <Card radius="xl" padding="sm" className="space-y-4">
                   <div className="text-center space-y-1">
                     <h4 className="text-slate-200 font-extrabold text-xs">Sandbox Fee Step (Not a Real Payment)</h4>
                     <p className="text-xxs text-slate-400 max-w-sm mx-auto">
@@ -501,7 +502,7 @@ export function MunicipalPermitTab({
                       </button>
                     )}
                   </div>
-                </div>
+                </Card>
 
                 <div className="flex justify-between pt-2">
                   <button

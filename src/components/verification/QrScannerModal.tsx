@@ -22,6 +22,7 @@ import {
   SmartphoneNfc
 } from 'lucide-react';
 import jsQR from 'jsqr';
+import { Card } from '../ui/Card';
 import {
   hapticScanSuccess,
   hapticQuickTick,
@@ -392,7 +393,7 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-md p-4 sm:p-6 animate-fade-in">
-      <div className="relative w-full max-w-lg bg-slate-900 border border-slate-800 rounded-3xl shadow-2xl overflow-hidden flex flex-col">
+      <Card radius="3xl" padding="none" className="relative w-full max-w-lg shadow-2xl flex flex-col">
         {/* Modal Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-800 bg-slate-950/60">
           <div className="flex items-center gap-2.5">
@@ -671,7 +672,7 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
             Cancel
           </button>
         </div>
-      </div>
+      </Card>
     </div>
   );
 };

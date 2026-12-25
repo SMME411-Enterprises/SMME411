@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import BackButton from '../ui/BackButton';
+import { Card } from '../ui/Card';
 import { Header } from '../layout/Header';
 import { Footer } from '../layout/Footer';
 import { formatTrustScore } from '../../lib/score/trustScale';
@@ -233,7 +234,7 @@ export default function WhatsAppOS({
       <div className="flex flex-col xl:flex-row gap-6 w-full" id="whatsapp-module-container">
       
       {/* WHATSAPP PHONE CHAT SIMULATOR */}
-      <div className="flex-1 bg-slate-900 border border-slate-800 rounded-3xl overflow-hidden shadow-2xl flex flex-col h-[580px]" id="whatsapp-sim-core">
+      <Card radius="3xl" padding="none" className="flex-1 overflow-hidden shadow-2xl flex flex-col h-[580px]" id="whatsapp-sim-core">
         {/* PHONE/WHATSAPP TOP BAR */}
         <div className="bg-[#075e54] text-white px-4 py-3 flex items-center justify-between shadow-md shrink-0">
           <div className="flex items-center gap-3">
@@ -362,7 +363,7 @@ export default function WhatsAppOS({
             <SendHorizontal className="w-4 h-4" />
           </button>
         </form>
-      </div>
+      </Card>
 
       {/* WHATSAPP MSG TEMPLATE GENERATOR & DETAILED PREVIEW */}
       <div className="w-full xl:w-[360px] bg-slate-950/40 border border-slate-800 rounded-3xl p-5 shadow-2xl flex flex-col justify-between h-[580px] space-y-4" id="whatsapp-preview-engine">

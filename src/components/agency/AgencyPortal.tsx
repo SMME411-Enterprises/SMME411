@@ -45,6 +45,7 @@ import {
 } from 'lucide-react';
 import { agencyDistributionNetwork, AgencyPartner, PartnerReferral, CommissionSummary } from '../../lib/partners/AgencyDistribution';
 import { getAgencyTier } from '../../lib/journey/roleProgress';
+import { Card } from '../ui/Card';
 
 interface AgencyPortalProps {
   agencyId?: string;
@@ -191,27 +192,27 @@ export function AgencyPortal({ agencyId: agencyIdProp, onTriggerNotification }: 
 
   if (loading) {
     return (
-      <div className="agency-portal bg-slate-900 border border-slate-800 rounded-3xl p-10 flex items-center justify-center text-slate-400 text-xs">
+      <Card radius="3xl" padding="none" className="agency-portal p-10 flex items-center justify-center text-slate-400 text-xs">
         <Loader2 className="w-4 h-4 animate-spin mr-2" /> Loading agency data...
-      </div>
+      </Card>
     );
   }
 
   if (!partner) {
     return (
-      <div className="agency-portal bg-slate-900 border border-slate-800 rounded-3xl p-10 text-center space-y-2">
+      <Card radius="3xl" padding="none" className="agency-portal p-10 text-center space-y-2">
         <p className="text-sm text-slate-300 font-bold">
           {agencyId ? `No agency partner found for "${agencyId}".` : 'No agency partner account is linked to this user yet.'}
         </p>
         <p className="text-xs text-slate-500">
           {loadError || 'Agency partners are onboarded by SMME411 admin -- contact your account manager to get your dashboard linked.'}
         </p>
-      </div>
+      </Card>
     );
   }
 
   return (
-    <div className="agency-portal bg-slate-900 border border-slate-800 rounded-3xl overflow-hidden shadow-2xl p-6 space-y-6">
+    <Card radius="3xl" padding="none" className="agency-portal overflow-hidden shadow-2xl p-6 space-y-6">
 
       <div className="flex flex-col lg:flex-row lg:items-center justify-between border-b border-slate-800 pb-5 gap-4">
         <div className="flex items-center gap-4 agency-brand">
@@ -314,10 +315,10 @@ export function AgencyPortal({ agencyId: agencyIdProp, onTriggerNotification }: 
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 lead-funnel">
             {(['pending', 'onboarded', 'funded', 'rejected'] as const).map((status) => (
-              <div key={status} className="bg-slate-900 border border-slate-800 rounded-xl p-3 space-y-1 text-center">
+              <Card key={status} radius="xl" padding="none" className="p-3 space-y-1 text-center">
                 <span className="text-[10px] font-mono text-slate-500 uppercase">{status}</span>
                 <div className="text-lg font-bold text-slate-200">{referrals.filter(r => r.status === status).length}</div>
-              </div>
+              </Card>
             ))}
           </div>
         </div>
@@ -487,6 +488,6 @@ export function AgencyPortal({ agencyId: agencyIdProp, onTriggerNotification }: 
       </div>
       )}
 
-    </div>
+    </Card>
   );
 }

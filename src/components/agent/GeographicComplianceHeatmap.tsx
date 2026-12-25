@@ -167,7 +167,7 @@ export function GeographicComplianceHeatmap({
         </div>
 
         {/* Filter Presets */}
-        <div className="flex items-center gap-1.5 bg-slate-900 p-1 rounded-xl border border-slate-800 text-xs shrink-0">
+        <Card radius="xl" padding="none" className="flex items-center gap-1.5 p-1 text-xs shrink-0">
           <button
             onClick={() => setFilterMode('all')}
             className={`px-2.5 py-1 rounded-lg font-bold transition-all ${
@@ -198,7 +198,7 @@ export function GeographicComplianceHeatmap({
           >
             High Volume
           </button>
-        </div>
+        </Card>
       </div>
 
       {/* Main Map SVG Container & Active Details Sidebar */}

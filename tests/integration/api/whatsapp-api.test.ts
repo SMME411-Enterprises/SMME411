@@ -11,13 +11,57 @@ jest.mock('../../../src/lib/whatsapp/voice-bookkeeping', () => ({
   parseVoiceNoteToSale: jest.fn().mockImplementation(async () => mockVoiceParseResult)
 }));
 
-// Mock dependencies
+// Mock dependencies. whatsapp_delivery_queue gets a real in-memory store
+// (supabase/migrations/508_whatsapp_delivery_retry_queue.sql) so the
+// resilience tests below can verify a failed send is actually queued, and
+// that the cron drain route (POST /delivery-retry/run) reads/updates it --
+// every other table keeps the old insert-only, always-succeeds behavior
+// the existing tests above rely on.
+let mockDeliveryQueueRows: any[] = [];
+
+function mockDeliveryQueueSelectChain(): any {
+  return {
+    eq: jest.fn(() => mockDeliveryQueueSelectChain()),
+    lte: jest.fn(() => mockDeliveryQueueSelectChain()),
+    order: jest.fn(() => mockDeliveryQueueSelectChain()),
+    limit: jest.fn(() => Promise.resolve({
+      data: mockDeliveryQueueRows.filter((r) => r.status === 'pending'),
+      error: null
+    }))
+  };
+}
+
+function mockDeliveryQueueFrom(table: string): any {
+  if (table !== 'whatsapp_delivery_queue') {
+    return { insert: jest.fn().mockResolvedValue({ error: null }) };
+  }
+  return {
+    insert: jest.fn((row: any) => {
+      mockDeliveryQueueRows.push({
+        id: `row-${mockDeliveryQueueRows.length}`,
+        attempts: 0,
+        max_attempts: 5,
+        status: 'pending',
+        created_at: new Date().toISOString(),
+        ...row
+      });
+      return Promise.resolve({ error: null });
+    }),
+    select: jest.fn(() => mockDeliveryQueueSelectChain()),
+    update: jest.fn((patch: any) => ({
+      eq: jest.fn((_col: string, id: string) => {
+        const row = mockDeliveryQueueRows.find((r) => r.id === id);
+        if (row) Object.assign(row, patch);
+        return Promise.resolve({ error: null });
+      })
+    }))
+  };
+}
+
 jest.mock('../../../backend/shared.js', () => ({
   ...jest.requireActual('../../../backend/shared.js'),
   supabase: {
-    from: jest.fn().mockImplementation(() => ({
-      insert: jest.fn().mockResolvedValue({ error: null })
-    }))
+    from: jest.fn().mockImplementation((table: string) => mockDeliveryQueueFrom(table))
   }
 }));
 
@@ -66,6 +110,10 @@ jest.mock('../../../src/lib/whatsapp/session-service.js', () => ({
 }));
 
 describe('WhatsApp Inbound Webhook Endpoints Integration', () => {
+  beforeEach(() => {
+    mockDeliveryQueueRows = [];
+  });
+
   test('WhatsApp routes module export should be valid', () => {
     expect(whatsappRoutes).toBeDefined();
   });
@@ -225,6 +273,182 @@ describe('WhatsApp Inbound Webhook Endpoints Integration', () => {
     expect(res.body.success).toBe(true);
     expect(res.body.sessions).toHaveLength(1);
     expect(res.body.sessions[0].phone_number).toBe('+27768883000');
+  });
+
+  // Resilience: a reply that was already computed but failed to send
+  // (supabase/migrations/508_whatsapp_delivery_retry_queue.sql) must be
+  // queued for retry, not just logged and dropped.
+  test('POST /api/whatsapp/webhook queues the reply for retry when the Meta send fails', async () => {
+    const originalToken = process.env.WHATSAPP_TOKEN;
+    const originalPhoneId = process.env.WHATSAPP_PHONE_ID;
+    const originalFetch = global.fetch;
+    process.env.WHATSAPP_TOKEN = 'test-meta-token';
+    process.env.WHATSAPP_PHONE_ID = 'test-phone-id';
+    global.fetch = jest.fn().mockRejectedValue(new Error('fetch failed')) as any;
+
+    try {
+      const payload = { from: '+27768883010', text: 'hi' };
+      const secret = process.env.WHATSAPP_WEBHOOK_SECRET || 'dev_whatsapp_secret_fallback_smme411';
+      const rawBody = JSON.stringify(payload);
+      const signature = `sha256=${crypto.createHmac('sha256', secret).update(rawBody).digest('hex')}`;
+
+      const res = await request(app)
+        .post('/api/whatsapp/webhook')
+        .set('x-hub-signature-256', signature)
+        .send(payload)
+        .expect(200);
+
+      expect(res.body.outgoingDispatch).toEqual({ sent: false, reason: 'send_failed' });
+      expect(mockDeliveryQueueRows).toHaveLength(1);
+      expect(mockDeliveryQueueRows[0]).toMatchObject({
+        provider: 'meta',
+        phone: '+27768883010',
+        message_text: res.body.reply,
+        status: 'pending',
+        attempts: 0
+      });
+    } finally {
+      global.fetch = originalFetch;
+      process.env.WHATSAPP_TOKEN = originalToken;
+      process.env.WHATSAPP_PHONE_ID = originalPhoneId;
+    }
+  });
+
+  describe('POST /api/whatsapp/delivery-retry/run (cron secret only)', () => {
+    const ORIGINAL_CRON_SECRET = process.env.CRON_SECRET;
+
+    afterEach(() => {
+      process.env.CRON_SECRET = ORIGINAL_CRON_SECRET;
+    });
+
+    test('fails closed when CRON_SECRET is not configured on the server', async () => {
+      delete process.env.CRON_SECRET;
+      await request(app)
+        .post('/api/whatsapp/delivery-retry/run')
+        .set('x-cron-secret', 'anything')
+        .expect(503);
+    });
+
+    test('rejects a missing or wrong cron secret', async () => {
+      process.env.CRON_SECRET = 'the-real-secret';
+      await request(app).post('/api/whatsapp/delivery-retry/run').expect(401);
+      await request(app)
+        .post('/api/whatsapp/delivery-retry/run')
+        .set('x-cron-secret', 'wrong-secret')
+        .expect(401);
+    });
+
+    test('resends a queued message and marks it completed on success', async () => {
+      process.env.CRON_SECRET = 'the-real-secret';
+      mockDeliveryQueueRows.push({
+        id: 'queued-1',
+        provider: 'meta',
+        phone: '+27768883011',
+        message_text: 'Your funding decision: approved.',
+        status: 'pending',
+        attempts: 0,
+        max_attempts: 5,
+        created_at: new Date().toISOString()
+      });
+
+      const originalToken = process.env.WHATSAPP_TOKEN;
+      const originalPhoneId = process.env.WHATSAPP_PHONE_ID;
+      const originalFetch = global.fetch;
+      process.env.WHATSAPP_TOKEN = 'test-meta-token';
+      process.env.WHATSAPP_PHONE_ID = 'test-phone-id';
+      global.fetch = jest.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({ messages: [{ id: 'wamid.retry' }] })
+      }) as any;
+
+      try {
+        const res = await request(app)
+          .post('/api/whatsapp/delivery-retry/run')
+          .set('x-cron-secret', 'the-real-secret')
+          .expect(200);
+
+        expect(res.body).toMatchObject({ success: true, attempted: 1, completed: 1, failed: 0, stillPending: 0 });
+        expect(mockDeliveryQueueRows[0].status).toBe('completed');
+        expect(mockDeliveryQueueRows[0].attempts).toBe(1);
+      } finally {
+        global.fetch = originalFetch;
+        process.env.WHATSAPP_TOKEN = originalToken;
+        process.env.WHATSAPP_PHONE_ID = originalPhoneId;
+      }
+    });
+
+    test('backs off (without permanently failing) on a retry that fails again but has attempts left', async () => {
+      process.env.CRON_SECRET = 'the-real-secret';
+      mockDeliveryQueueRows.push({
+        id: 'queued-2',
+        provider: 'meta',
+        phone: '+27768883012',
+        message_text: 'Your funding decision: approved.',
+        status: 'pending',
+        attempts: 2,
+        max_attempts: 5,
+        created_at: new Date().toISOString()
+      });
+
+      const originalToken = process.env.WHATSAPP_TOKEN;
+      const originalPhoneId = process.env.WHATSAPP_PHONE_ID;
+      const originalFetch = global.fetch;
+      process.env.WHATSAPP_TOKEN = 'test-meta-token';
+      process.env.WHATSAPP_PHONE_ID = 'test-phone-id';
+      global.fetch = jest.fn().mockResolvedValue({ ok: false, json: async () => ({ error: 'still down' }) }) as any;
+
+      try {
+        const res = await request(app)
+          .post('/api/whatsapp/delivery-retry/run')
+          .set('x-cron-secret', 'the-real-secret')
+          .expect(200);
+
+        expect(res.body).toMatchObject({ success: true, attempted: 1, completed: 0, failed: 0, stillPending: 1 });
+        expect(mockDeliveryQueueRows[0].status).toBe('pending');
+        expect(mockDeliveryQueueRows[0].attempts).toBe(3);
+        expect(new Date(mockDeliveryQueueRows[0].next_attempt_at).getTime()).toBeGreaterThan(Date.now());
+      } finally {
+        global.fetch = originalFetch;
+        process.env.WHATSAPP_TOKEN = originalToken;
+        process.env.WHATSAPP_PHONE_ID = originalPhoneId;
+      }
+    });
+
+    test('gives up and marks permanently failed once max_attempts is reached', async () => {
+      process.env.CRON_SECRET = 'the-real-secret';
+      mockDeliveryQueueRows.push({
+        id: 'queued-3',
+        provider: 'meta',
+        phone: '+27768883013',
+        message_text: 'Your funding decision: approved.',
+        status: 'pending',
+        attempts: 4,
+        max_attempts: 5,
+        created_at: new Date().toISOString()
+      });
+
+      const originalToken = process.env.WHATSAPP_TOKEN;
+      const originalPhoneId = process.env.WHATSAPP_PHONE_ID;
+      const originalFetch = global.fetch;
+      process.env.WHATSAPP_TOKEN = 'test-meta-token';
+      process.env.WHATSAPP_PHONE_ID = 'test-phone-id';
+      global.fetch = jest.fn().mockResolvedValue({ ok: false, json: async () => ({ error: 'still down' }) }) as any;
+
+      try {
+        const res = await request(app)
+          .post('/api/whatsapp/delivery-retry/run')
+          .set('x-cron-secret', 'the-real-secret')
+          .expect(200);
+
+        expect(res.body).toMatchObject({ success: true, attempted: 1, completed: 0, failed: 1, stillPending: 0 });
+        expect(mockDeliveryQueueRows[0].status).toBe('failed');
+        expect(mockDeliveryQueueRows[0].attempts).toBe(5);
+      } finally {
+        global.fetch = originalFetch;
+        process.env.WHATSAPP_TOKEN = originalToken;
+        process.env.WHATSAPP_PHONE_ID = originalPhoneId;
+      }
+    });
   });
 });
 

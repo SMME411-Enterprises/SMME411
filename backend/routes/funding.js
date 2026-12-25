@@ -6,6 +6,7 @@
 // decision logic must run server-side where it can't be re-run or tampered with from the client.
 import { Router } from 'express';
 import { fundingApplicationService } from '../../src/lib/funding/ApplicationSnapshot.js';
+import { buildAlternativeCreditFile } from '../../src/lib/funding/AlternativeCreditFile.js';
 import { requireAuthenticatedUser } from '../middleware/adminAuth.js';
 import { getOrCreateOwnBusiness } from '../lib/business-ownership.js';
 import { emailQueue, defaultFrom } from '../config/email.js';
@@ -13,6 +14,7 @@ import { emailTemplates } from '../config/email-templates.js';
 import { logWarn } from '../../src/lib/logger.js';
 import { supabase } from '../shared.js';
 import { dispatchToMake } from '../lib/make-dispatcher.js';
+import { internalEventBus } from '../../src/lib/events/internalEventBus.ts';
 
 const router = Router();
 
@@ -66,6 +68,21 @@ router.post('/apply', async (req, res) => {
   }
 });
 
+// Lets the signed-in business see the same real, multi-channel cash-flow
+// profile (AlternativeCreditFile.ts) that a funder/Ward Captain sees
+// alongside their application's locked snapshot -- previously nothing
+// surfaced this to the business itself, so the only way to find out why
+// an application was referred for human review was to ask.
+router.get('/credit-file', async (req, res) => {
+  try {
+    const own = await getOrCreateOwnBusiness(req.user.id);
+    const creditFile = await buildAlternativeCreditFile(own.id);
+    res.json({ success: true, creditFile });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
 router.post('/:applicationId/review', async (req, res) => {
   try {
     const own = await getOrCreateOwnBusiness(req.user.id);
@@ -77,6 +94,17 @@ router.post('/:applicationId/review', async (req, res) => {
       reason: result.reason,
       underwritten_rate: result.underwrittenRate
     }, own.id).catch(() => {});
+
+    // Same event backend/routes/whatsapp.js's notifyFundingDecisionIfAny
+    // publishes for a WhatsApp-originated decision -- any other feature
+    // reacting to "a funding decision just happened" sees both channels
+    // through one subscription instead of two separate integrations.
+    internalEventBus.publish('funding_decision', {
+      businessId: own.id,
+      applicationId: req.params.applicationId,
+      decision: result.decision,
+      source: 'web'
+    });
 
     res.json({ success: true, ...result });
   } catch (err) {

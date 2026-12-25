@@ -9,6 +9,7 @@
 // two are reconciled into one model.
 import { createServerSupabaseClient } from '../supabase/serverClient';
 import { TRUST_SCORE_BASELINE, isFundingReady } from '../score/trustScale';
+import { buildAlternativeCreditFile, type AlternativeCreditFile } from './AlternativeCreditFile';
 
 const supabase = createServerSupabaseClient();
 
@@ -24,6 +25,13 @@ export interface FundingApplication {
     businessAge: number;
     registrationStatus: string;
     taxCompliant: boolean;
+    // Real multi-channel cash-flow data (AlternativeCreditFile.ts),
+    // captured at application time for the funder/Ward Captain to see
+    // alongside the trust score -- most applicants here are thin-file or
+    // unbanked, so trustScore alone is a thinner signal than it looks.
+    // Does not change the automated approve/refer/decline decision below;
+    // it's additional context for a human reviewer, not a new gate.
+    alternativeCreditFile?: AlternativeCreditFile;
   };
   createdAt: string;
 }
@@ -41,7 +49,13 @@ export interface ReviewResult {
 export class FundingApplicationService {
   
   async submitApplication(businessId: string, amount: number): Promise<FundingApplication> {
-    const currentState = await this.getBusinessState(businessId);
+    const [currentState, alternativeCreditFile] = await Promise.all([
+      this.getBusinessState(businessId),
+      buildAlternativeCreditFile(businessId).catch((e) => {
+        console.warn('[FundingApplicationService] alternative credit file build failed:', (e as Error).message);
+        return undefined;
+      })
+    ]);
 
     const application: FundingApplication = {
       id: `app-${Date.now()}-${Math.floor(Math.random() * 900 + 100)}`,
@@ -54,7 +68,8 @@ export class FundingApplicationService {
         monthlyRevenue: currentState.monthlyRevenue,
         businessAge: currentState.businessAge,
         registrationStatus: currentState.registrationStatus,
-        taxCompliant: currentState.taxCompliant
+        taxCompliant: currentState.taxCompliant,
+        alternativeCreditFile
       },
       createdAt: new Date().toISOString()
     };

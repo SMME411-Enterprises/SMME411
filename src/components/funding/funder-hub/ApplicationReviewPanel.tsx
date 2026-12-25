@@ -47,6 +47,7 @@ export function ApplicationReviewPanel({
   const isSpaza = isSpazaApplication(reviewApplication);
   const coursesFinished = reviewApplication.businessSnapshot?.coursesFinished || 0;
   const snapshotScore = reviewApplication.businessSnapshot?.trustScore || TRUST_SCORE_BASELINE;
+  const creditFile = reviewApplication.businessSnapshot?.alternativeCreditFile;
   const delta = currentTrustScore === undefined || currentTrustScore === null ? null : Number(currentTrustScore) - snapshotScore;
 
   return (
@@ -103,6 +104,40 @@ export function ApplicationReviewPanel({
             <div className="flex justify-between">
               <span className="text-slate-500">Compliance Score:</span>
               <strong className="text-slate-100">{reviewApplication.businessSnapshot?.complianceScore || 15}%</strong>
+            </div>
+
+            <div className="mt-2.5 pt-2.5 border-t border-slate-800 space-y-1.5">
+              <span className="text-slate-500 uppercase font-bold tracking-wider block text-[8px]">Alternative Credit File</span>
+              {creditFile ? (
+                creditFile.insufficientData ? (
+                  <p className="text-[9px] text-slate-500 italic">
+                    Not enough real transaction history yet ({creditFile.transactionCount90d} txn over {creditFile.dataCoverageDays}d) to build a cash-flow profile.
+                  </p>
+                ) : (
+                  <>
+                    <div className="flex justify-between">
+                      <span className="text-slate-500">90-day revenue (real):</span>
+                      <strong className="text-slate-100">R {creditFile.totalRevenue90d.toLocaleString()}</strong>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-slate-500">Payment channels used:</span>
+                      <strong className="text-slate-100">{creditFile.channelDiversityScore} ({creditFile.activeChannels.join(', ')})</strong>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-slate-500">Revenue trend (30d vs prior 30d):</span>
+                      <strong className={creditFile.revenueTrendPct === null ? 'text-slate-100' : creditFile.revenueTrendPct >= 0 ? 'text-emerald-400' : 'text-rose-400'}>
+                        {creditFile.revenueTrendPct === null ? 'N/A' : `${creditFile.revenueTrendPct >= 0 ? '+' : ''}${creditFile.revenueTrendPct.toFixed(0)}%`}
+                      </strong>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-slate-500">Active days (of 90):</span>
+                      <strong className="text-slate-100">{creditFile.activeDaysCount90d}</strong>
+                    </div>
+                  </>
+                )
+              ) : (
+                <p className="text-[9px] text-slate-500 italic">Not captured for this application (submitted via an older application path).</p>
+              )}
             </div>
 
             <div className="mt-3 pt-2.5 border-t border-slate-800 space-y-2">

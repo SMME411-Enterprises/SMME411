@@ -3,6 +3,7 @@ import nodemailer from 'nodemailer';
 import dotenv from 'dotenv';
 import { logInfo, logWarn, logError } from '../../src/lib/logger.js';
 import { supabase } from '../shared.js';
+import { integrationHealth } from '../../src/lib/resilience/integrationHealth.ts';
 
 // See the matching note in backend/server.js -- `.env.local`, not `.env`,
 // is where local/dev credentials actually live in this repo, and loading
@@ -249,9 +250,11 @@ export class EmailService {
           isMarketing,
           messageId
         });
+        integrationHealth.recordSuccess('email');
         return { success: true, simulated: false, service: 'SendGrid (Live)', messageId };
       } catch (error) {
         logError('❌ SendGrid email send failed:', error);
+        integrationHealth.recordFailure('email', error);
         addLog({
           to,
           from: mailFrom,
@@ -322,9 +325,11 @@ export class EmailService {
         messageId: info.messageId
       });
 
+      integrationHealth.recordSuccess('email');
       return { success: true, simulated: false, service: 'Titan SMTP (Live)', ...info };
     } catch (error) {
       logError('❌ Titan SMTP email send failed:', error);
+      integrationHealth.recordFailure('email', error);
 
       addLog({
         to,

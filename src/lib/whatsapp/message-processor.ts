@@ -4,6 +4,7 @@ import { createServerSupabaseClient } from '../supabase/serverClient';
 import { TrustScoreEngine } from '../trust/TrustScoreEngine';
 import { getWhatsAppSessionService, type WhatsAppSession } from './session-service';
 import { fundingApplicationService } from '../funding/ApplicationSnapshot';
+import { buildAlternativeCreditFile, summarizeCreditFile } from '../funding/AlternativeCreditFile';
 
 // This module only ever runs server-side (backend/routes/whatsapp.js's
 // WhatChimp webhook), so a privileged service-role client is safe here --
@@ -678,11 +679,25 @@ Already registered on the web or app? Add this WhatsApp number to your profile t
     case 'funding': {
       await setUnknownCount(normalizedPhone, 0);
       await startFundingSession(normalizedPhone);
+
+      // A one-line real cash-flow teaser before asking for an amount --
+      // never claims a trend/volatility figure the file itself reports as
+      // null (summarizeCreditFile), and never blocks the flow if this read
+      // fails (same best-effort posture as startFundingSession above).
+      let creditFileLine = '';
+      try {
+        const creditFile = await buildAlternativeCreditFile(business.id);
+        creditFileLine = `\n📊 ${summarizeCreditFile(creditFile)}\n`;
+      } catch (e) {
+        console.warn('[WhatsApp] funding credit-file teaser failed:', (e as Error).message);
+      }
+
       return {
         response: `💰 *Apply for Funding — SMME411*\n\n` +
           `Enterprise: *${business.name}*\n` +
-          `Current Trust Score: *${business.trustScore}/1000*\n\n` +
-          `How much funding do you need? Reply with just a number, e.g. *5000* for R5,000 (between ${formatRand(MIN_FUNDING_AMOUNT)} and ${formatRand(MAX_FUNDING_AMOUNT)}).\n\n` +
+          `Current Trust Score: *${business.trustScore}/1000*\n` +
+          creditFileLine +
+          `\nHow much funding do you need? Reply with just a number, e.g. *5000* for R5,000 (between ${formatRand(MIN_FUNDING_AMOUNT)} and ${formatRand(MAX_FUNDING_AMOUNT)}).\n\n` +
           `Reply *CANCEL* at any time to stop.`,
         intent
       };

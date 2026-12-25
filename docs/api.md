@@ -210,9 +210,9 @@ Generates a simulated Paystack checkout authorization for the same non-productio
   }
   ```
 
-## 5. Agency Partner Self-Service API (API Key)
+## 5. Partner API (API Key)
 
-The only externally-consumable (non-session) API in this app. The "SLA Access Token (API Key)" an admin generates for a referral/agency partner (`sk_partner_...`, PartnerPortal.tsx's Integrations tab) authenticates these two read-only routes directly, in place of a signed-in session. No other endpoint accepts this key.
+The only externally-consumable (non-session) API in this app -- the real integration surface for external fintechs, NGOs, and municipal/government agencies (`agency_partners.type`: `sefa`, `nyda`, `seda`, `dti`, `municipality`, `fintech`, `ngo`) to read SMME411's verification/credit data or submit referrals without needing a signed-in SMME411 user session. The "SLA Access Token (API Key)" an admin generates for a partner (`sk_partner_...`, PartnerPortal.tsx's Integrations tab) authenticates all four routes below directly. No other endpoint accepts this key. Rate-limited per partner id (not per IP, since several partners can share an office/NAT and one partner's own traffic can come from many IPs) -- see `src/middleware/rate-limit.ts`'s `keyedRateLimit`.
 
 ### 5.1 Get Own Referrals
 - **Endpoint:** `GET /api/partners/me-by-key/referrals`
@@ -230,7 +230,34 @@ The only externally-consumable (non-session) API in this app. The "SLA Access To
   { "success": true, "partnerId": "partner-seda-001", "referralsCount": 4, "verifiedCount": 3, "lifetimeCommission": 1050, "unpaidCommission": 350 }
   ```
 
-The key is resolved from the `Authorization` header itself, never from a URL parameter, so it can only ever read the partner it belongs to. Regenerating a key (admin-only, `POST /:partnerId/regenerate-key`) immediately invalidates the old one for both routes above.
+### 5.3 Look Up a Business's Verification Status
+- **Endpoint:** `GET /api/partners/me-by-key/business-lookup/:id`
+- **Headers:** `Authorization: Bearer sk_partner_...`
+- **Rate limit:** 30 requests / 60s per partner.
+- Same identity/verification/certificate data `GET /api/public/business/:id` (section on `backend/routes/public.js`) serves publicly, plus the real trust score (`trust_score_history.overall_score`, not the stale `businesses.trust_score` column) and the `alternativeCreditFile` -- a real, multi-channel (WhatsApp ledger / POS / Kazang / bank) 90-day cash-flow profile, honestly reporting `insufficientData: true` instead of a fabricated trend/volatility figure when the business doesn't have enough real transaction history yet. Every call is recorded to `audit_logs` (`actor: "partner:<partnerId>"`) against the business looked up.
+- **Response:**
+  ```json
+  {
+    "success": true,
+    "business": { "id": "...", "name": "Thandi's Spaza Shop", "sector": "Retail", "location": "Soweto", "registrationNumber": null, "established": "2023" },
+    "verifiedDNA": { "trustScore": 720, "verificationSources": [ { "type": "cipc", "status": "verified" }, "..." ], "lastVerified": "2026-12-22T..." },
+    "certificates": [ { "certificate_number": "...", "level": "...", "status": "active" } ],
+    "alternativeCreditFile": { "totalRevenue90d": 42000, "channelDiversityScore": 3, "activeChannels": ["whatsapp_ledger", "kazang", "pos_payfast"], "revenueTrendPct": 12, "insufficientData": false, "...": "..." }
+  }
+  ```
+
+### 5.4 Submit a Referral
+- **Endpoint:** `POST /api/partners/me-by-key/referrals`
+- **Headers:** `Authorization: Bearer sk_partner_...`
+- **Rate limit:** 20 requests / 60s per partner.
+- **Request Body:** `{ "name": "...", "ownerName"?: "...", "location"?: "...", "employees"?: number, "revenue"?: number }`
+- Same real insert as the session-authenticated `POST /:partnerId/referrals` (admin dashboard), just reachable with the API key instead -- always starts `status: "pending"` with no `business_id` attached; commission is read from the partner's own admin-set rate, never from the request body. An admin must still confirm a real, independently-registered business against it (`POST /referrals/:referralId/verify`) before it can earn commission.
+- **Response:**
+  ```json
+  { "success": true, "referral": { "id": "ref-...", "status": "pending", "submittedBusinessName": "...", "...": "..." } }
+  ```
+
+The key is resolved from the `Authorization` header itself, never from a URL parameter, so it can only ever read or write the partner it belongs to. Regenerating a key (admin-only, `POST /:partnerId/regenerate-key`) immediately invalidates the old one for all four routes above.
 
 ---
 

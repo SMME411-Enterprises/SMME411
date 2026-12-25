@@ -1376,7 +1376,7 @@ export default function HomePortal({
       {/* PORTABLE INTERACTIVE ONBOARDING ENGINE WIZARD */}
       {isOnboardingOpen && (
         <div className="fixed inset-0 z-[160] flex items-center justify-center p-4 sm:p-6 pt-20 pb-10 bg-slate-950/85 backdrop-blur-md overflow-y-auto" id="interactive-onboarding-modal">
-          <div className="relative w-full max-w-5xl bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl space-y-4 my-auto max-h-[85vh] overflow-y-auto">
+          <Card radius="3xl" padding="md" className="relative w-full max-w-5xl shadow-2xl space-y-4 my-auto max-h-[85vh] overflow-y-auto">
             <button 
               onClick={() => setIsOnboardingOpen(false)}
               className="absolute top-4 right-4 p-2 text-slate-400 hover:text-white bg-slate-800/50 hover:bg-slate-800 rounded-xl transition-all z-10"
@@ -1401,7 +1401,7 @@ export default function HomePortal({
                 }}
               />
             </div>
-          </div>
+          </Card>
         </div>
       )}
 

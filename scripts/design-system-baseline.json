@@ -690,12 +690,7 @@
     "badge": 0
   },
   "src/components/dashboard/BusinessDashboard.tsx": {
-    "card": 15,
-    "modal": 0,
-    "badge": 0
-  },
-  "src/components/dashboard/BusinessInventory.tsx": {
-    "card": 1,
+    "card": 9,
     "modal": 0,
     "badge": 0
   },

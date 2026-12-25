@@ -27,6 +27,7 @@ import {
   Cell 
 } from 'recharts';
 import { TRUST_SCORE_BASELINE } from '../../lib/score/trustScale';
+import { Card } from '../ui/Card';
 
 interface CohortAnalysisItem {
   month: string;
@@ -309,7 +310,7 @@ export function CohortPerformanceDashboard() {
               </p>
             </div>
 
-            <div className="flex bg-slate-900 border border-slate-800 p-1 rounded-xl font-mono text-[10px] shrink-0">
+            <Card radius="xl" padding="none" className="flex p-1 font-mono text-[10px] shrink-0">
               <button 
                 onClick={() => setActiveMetricTab('score')}
                 className={`px-3 py-1.5 rounded-lg font-bold uppercase transition-all ${
@@ -334,7 +335,7 @@ export function CohortPerformanceDashboard() {
               >
                 Growth
               </button>
-            </div>
+            </Card>
           </div>
 
           <div className="h-64 w-full font-mono text-[10px]">

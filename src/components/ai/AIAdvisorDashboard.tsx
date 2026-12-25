@@ -320,10 +320,10 @@ export function AIAdvisorDashboard({ businessInfo, triggerNotification, onNaviga
           </p>
         </div>
 
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl px-4 py-2 text-right shrink-0">
+        <Card radius="2xl" padding="none" className="px-4 py-2 text-right shrink-0">
           <span className="text-xs text-slate-400 font-mono block">Ecosystem Trust Meter:</span>
           <strong className="text-sm font-black text-slate-100 font-mono">{trustScore} / 1000</strong>
-        </div>
+        </Card>
       </div>
 
       {/* AGENT SUBSYSTEM SUB-NAVIGATION */}
@@ -356,9 +356,9 @@ export function AIAdvisorDashboard({ businessInfo, triggerNotification, onNaviga
       )}
 
       {activeSubView === 'knowledge' && (
-        <div className="animate-fade-in bg-slate-900 border border-slate-800 p-6 rounded-3xl">
+        <Card radius="3xl" padding="md" className="animate-fade-in">
           <KnowledgeHub businessId={businessId} />
-        </div>
+        </Card>
       )}
 
       {activeSubView === 'orchestrator' && (
@@ -371,7 +371,7 @@ export function AIAdvisorDashboard({ businessInfo, triggerNotification, onNaviga
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
 
         {/* Advisor Selector Column (1 Col) */}
-        <div className="bg-slate-900 border border-slate-800 p-4 rounded-3xl space-y-2 lg:col-span-1">
+        <Card radius="3xl" padding="sm" className="space-y-2 lg:col-span-1">
           <span className="text-[9px] uppercase tracking-widest text-slate-500 font-mono font-bold px-2 block mb-2">
             SELECT ACTIVE COACH
           </span>
@@ -405,7 +405,7 @@ export function AIAdvisorDashboard({ businessInfo, triggerNotification, onNaviga
             <span className="text-[10px] text-indigo-400 font-bold block">Need Help?</span>
             <p className="text-[9px] text-slate-500">Each coach evaluates standard municipal rules, SEFA frameworks, and regional Cash & Carries to optimize your business.</p>
           </div>
-        </div>
+        </Card>
 
         {/* Selected Advisor Advice Card Panel (3 Cols) */}
         <Card radius="3xl" className="lg:col-span-3 space-y-6 flex flex-col justify-between">
@@ -627,10 +627,10 @@ export function AIAdvisorDashboard({ businessInfo, triggerNotification, onNaviga
                   ))}
 
                   {chatLoading && (
-                    <div className="bg-slate-900 border border-slate-800 text-slate-400 p-3 rounded-xl rounded-tl-none text-xxs self-start max-w-[85%] flex items-center gap-2">
+                    <Card radius="xl" padding="none" className="text-slate-400 p-3 rounded-tl-none text-xxs self-start max-w-[85%] flex items-center gap-2">
                       <RefreshCw className="w-3 h-3 animate-spin text-indigo-400" />
                       <span>{coach.title} is thinking...</span>
-                    </div>
+                    </Card>
                   )}
                 </div>
 

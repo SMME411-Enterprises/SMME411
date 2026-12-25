@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Package, Plus, Trash2, ArrowUpDown, Sparkles, Filter, CheckCircle2, TrendingUp, HelpCircle, AlertTriangle, Minus, RotateCcw } from 'lucide-react';
 import { InventoryItem } from '../../types';
 import { inventoryEngine } from '../../lib/commerce/InventoryEngine';
+import { Card } from '../ui/Card';
 
 const DEFAULT_INVENTORY_ITEMS: InventoryItem[] = [
   { id: 'inv-1', item: 'White Bread (Loaf)', stock: 45, minStock: 15, unit: 'loaves', cost: 12, price: 16, category: 'Bakery' },
@@ -159,7 +160,7 @@ export default function BusinessInventory({
   };
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-5" id="inventory-module-full">
+    <Card radius="2xl" padding="sm" className="shadow-xl space-y-5" id="inventory-module-full">
       {persistError && (
         <div className="flex items-start justify-between gap-2 bg-amber-950/40 border border-amber-800/50 text-amber-300 text-xxs p-3 rounded-xl">
           <span>{persistError}</span>
@@ -450,7 +451,7 @@ export default function BusinessInventory({
           })
         )}
       </div>
-    </div>
+    </Card>
   );
 }
 

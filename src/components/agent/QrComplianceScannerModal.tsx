@@ -29,6 +29,7 @@ import {
   isVibrationSupported
 } from '../../lib/qr/haptic';
 import { ModalShell } from '../ui/ModalShell';
+import { Card } from '../ui/Card';
 import { api } from '../../lib/api/APIClient';
 
 export interface QrComplianceRecord {
@@ -552,34 +553,34 @@ export function QrComplianceScannerModal({
                   columns on the businesses table (via health-check), not a
                   hardcoded "Active" shown regardless of actual status. */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t border-slate-800 text-[11px]">
-                <div className="bg-slate-900 p-2.5 rounded-xl border border-slate-800">
+                <Card radius="xl" padding="none" className="p-2.5">
                   <span className="text-[10px] text-slate-400 block">CIPC Status</span>
                   <span className={`font-bold flex items-center gap-1 mt-0.5 ${scannedRecord.cipcActive ? 'text-emerald-400' : 'text-amber-400'}`}>
                     {scannedRecord.cipcActive ? <CheckCircle2 className="w-3.5 h-3.5" /> : <AlertTriangle className="w-3.5 h-3.5" />}
                     {scannedRecord.cipcActive ? 'Active' : 'Not Verified'}
                   </span>
-                </div>
-                <div className="bg-slate-900 p-2.5 rounded-xl border border-slate-800">
+                </Card>
+                <Card radius="xl" padding="none" className="p-2.5">
                   <span className="text-[10px] text-slate-400 block">SARS Tax Status</span>
                   <span className={`font-bold flex items-center gap-1 mt-0.5 ${scannedRecord.sarsActive ? 'text-emerald-400' : 'text-amber-400'}`}>
                     {scannedRecord.sarsActive ? <CheckCircle2 className="w-3.5 h-3.5" /> : <AlertTriangle className="w-3.5 h-3.5" />}
                     {scannedRecord.sarsActive ? 'Good Standing' : 'Not Verified'}
                   </span>
-                </div>
-                <div className="bg-slate-900 p-2.5 rounded-xl border border-slate-800">
+                </Card>
+                <Card radius="xl" padding="none" className="p-2.5">
                   <span className="text-[10px] text-slate-400 block">Owner ID</span>
                   <span className={`font-bold flex items-center gap-1 mt-0.5 ${scannedRecord.idVerified ? 'text-emerald-400' : 'text-amber-400'}`}>
                     {scannedRecord.idVerified ? <User className="w-3.5 h-3.5" /> : <AlertTriangle className="w-3.5 h-3.5" />}
                     {scannedRecord.idVerified ? 'Verified' : 'Not Verified'}
                   </span>
-                </div>
-                <div className="bg-slate-900 p-2.5 rounded-xl border border-slate-800">
+                </Card>
+                <Card radius="xl" padding="none" className="p-2.5">
                   <span className="text-[10px] text-slate-400 block">Bank Account</span>
                   <span className={`font-bold flex items-center gap-1 mt-0.5 ${scannedRecord.bankVerified ? 'text-emerald-400' : 'text-amber-400'}`}>
                     {scannedRecord.bankVerified ? <CheckCircle2 className="w-3.5 h-3.5" /> : <AlertTriangle className="w-3.5 h-3.5" />}
                     {scannedRecord.bankVerified ? 'Linked' : 'Pending Sync'}
                   </span>
-                </div>
+                </Card>
               </div>
             </div>
 

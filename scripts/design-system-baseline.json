@@ -920,9 +920,9 @@
     "badge": 0
   },
   "src/components/directory/DirectorySearch.tsx": {
-    "card": 24,
+    "card": 13,
     "modal": 5,
-    "badge": 3
+    "badge": 4
   },
   "src/components/directory/DirectoryUpgrade.tsx": {
     "card": 11,

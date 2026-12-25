@@ -53,6 +53,9 @@ jobs:
     - name: Check Design-System Consistency (no new ad-hoc Card/Modal/Badge)
       run: npm run check:design-system
 
+    - name: Check Lint Baseline (no new any/console.log)
+      run: npm run check:lint-baseline
+
     - name: Run Jest Unit Tests
       run: npm test -- --coverage
 

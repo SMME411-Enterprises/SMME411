@@ -1,5 +1,6 @@
 // src/components/banking/BankConnectWorkspace.tsx
 import React, { useState, useEffect } from 'react';
+import { Card } from '../ui/Card';
 import {
   Building2,
   CreditCard,
@@ -485,10 +486,10 @@ export function BankConnectWorkspace({
         </div>
 
         <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-800 text-xs font-mono">
+          <Card radius="xl" padding="none" className="flex items-center gap-2 px-3.5 py-2 text-xs font-mono">
             <ShieldCheck className="w-4 h-4 text-emerald-400" />
             <span className="text-slate-300">PASA & SARB Compliant</span>
-          </div>
+          </Card>
 
           <button
             onClick={handleSyncTransactions}

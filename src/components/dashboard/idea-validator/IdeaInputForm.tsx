@@ -8,6 +8,7 @@
 // logic stay in the parent.
 import React from 'react';
 import { Sparkles, Wand2, ArrowRight, Loader2, RefreshCw, Rocket } from 'lucide-react';
+import { Card } from '../../ui/Card';
 
 export interface IdeaPreset {
   name: string;
@@ -213,7 +214,7 @@ export function IdeaInputForm({
                   )}
                 </div>
                 {generatedIdeas.map((idea, idx) => (
-                  <div key={idx} className="bg-slate-900 border border-slate-800 rounded-xl p-3 space-y-1.5">
+                  <Card key={idx} radius="xl" padding="none" className="p-3 space-y-1.5">
                     <div className="flex items-start justify-between gap-2">
                       <h5 className="text-xs font-extrabold text-slate-100">{idea.name}</h5>
                       <span className="text-[9px] font-mono text-slate-500 whitespace-nowrap">{idea.estimatedCapital}</span>
@@ -229,7 +230,7 @@ export function IdeaInputForm({
                         Use This Idea <ArrowRight className="w-3 h-3" />
                       </button>
                     </div>
-                  </div>
+                  </Card>
                 ))}
                 <button
                   type="button"

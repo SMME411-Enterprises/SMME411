@@ -42,6 +42,7 @@ import {
 import { exportSyncDiagnosticsCsv } from '../../../lib/reports/SyncDiagnosticsCsvExporter';
 import { useOfflineQueue } from '../../../hooks/useOfflineSync';
 import { StatusBadge } from '../../ui/StatusBadge';
+import { Card } from '../../ui/Card';
 import { BulkCertificateScannerModal } from './BulkCertificateScannerModal';
 
 export interface ItemizedSyncQueueTrackerProps {
@@ -391,7 +392,7 @@ export function ItemizedSyncQueueTracker({
   };
 
   return (
-    <div id="sync-diagnostics-queue-tracker" className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl font-sans">
+    <Card id="sync-diagnostics-queue-tracker" radius="2xl" padding="sm" className="shadow-xl font-sans">
       {/* Header & Overall Action Controls */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-slate-800">
         <div className="flex items-start gap-3.5">
@@ -986,7 +987,7 @@ export function ItemizedSyncQueueTracker({
         }}
         onTriggerNotification={onTriggerNotification}
       />
-    </div>
+    </Card>
   );
 }
 export default ItemizedSyncQueueTracker;

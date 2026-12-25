@@ -435,7 +435,7 @@ export function BusinessAppsStore({ onTriggerNotification }: BusinessAppsStorePr
               </h4>
 
               {/* Utility Subcategories Selector */}
-              <div className="grid grid-cols-3 gap-2 p-1 bg-slate-900 rounded-xl border border-slate-800">
+              <Card radius="xl" padding="none" className="grid grid-cols-3 gap-2 p-1">
                 <button
                   type="button"
                   onClick={() => { setVasCategory('airtime'); setVasProvider('MTN'); }}
@@ -463,7 +463,7 @@ export function BusinessAppsStore({ onTriggerNotification }: BusinessAppsStorePr
                 >
                   📺 DSTV & Bills
                 </button>
-              </div>
+              </Card>
 
               <form onSubmit={handleProcessVAS} className="space-y-4 font-sans text-xs">
                 {/* Providers */}

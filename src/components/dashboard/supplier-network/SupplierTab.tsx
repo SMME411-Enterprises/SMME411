@@ -191,7 +191,7 @@ export function SupplierTab({
                   </div>
                 </div>
 
-                <div className="p-4 bg-slate-900 border border-slate-800 rounded-2xl space-y-3">
+                <Card radius="2xl" padding="sm" className="space-y-3">
                   <span className="text-[10px] text-indigo-400 font-bold block uppercase tracking-wider font-mono font-black">Specify Your Main Wholesale Product Catalog listing:</span>
                   <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
                     <div className="sm:col-span-2 space-y-1">
@@ -230,7 +230,7 @@ export function SupplierTab({
                       />
                     </div>
                   </div>
-                </div>
+                </Card>
 
                 <div className="flex justify-end pt-3">
                   <button
@@ -458,7 +458,7 @@ export function SupplierTab({
             </div>
           </div>
 
-          <div className="bg-slate-900 border border-slate-800 p-4 rounded-xl flex flex-col justify-between text-xxs font-mono space-y-1.5">
+          <Card radius="xl" padding="sm" className="flex flex-col justify-between text-xxs font-mono space-y-1.5">
             <div className="flex justify-between">
               <span className="text-slate-500">Current Aggregated Volume:</span>
               <span className="font-black text-slate-200">R {negoVolume.toLocaleString()} ZAR</span>
@@ -474,7 +474,7 @@ export function SupplierTab({
             <div className="text-right border-t border-slate-800 pt-2 text-[10px] font-sans">
               Status: {negoStatus === 'success' ? <span className="text-emerald-400 font-extrabold">Attestation Secured! Direct Contract rates reduced by 11%!</span> : <span className="text-slate-500">Waiting for volume limit</span>}
             </div>
-          </div>
+          </Card>
         </div>
 
         {/* CREATE FLASH SALE INTERACTION */}

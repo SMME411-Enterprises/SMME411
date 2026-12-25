@@ -401,7 +401,7 @@ export function OnboardingWizard() {
       </div>
 
       {/* AUTHENTICATION HEADER BANNER */}
-      <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-2xl relative overflow-hidden">
+      <Card radius="3xl" padding="none" className="p-5 shadow-2xl relative">
         <div className="absolute top-0 right-0 w-40 h-40 bg-indigo-600/10 rounded-full blur-3xl pointer-events-none"></div>
 
         {user ? (
@@ -500,7 +500,7 @@ export function OnboardingWizard() {
             </div>
           </div>
         )}
-      </div>
+      </Card>
 
       {/* MODE SELECTION BAR */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center bg-slate-900/80 p-3 rounded-2xl border border-slate-800 gap-3">

@@ -1,9 +1,4 @@
 {
-  "src/app/verify/certificate/[id]/page.tsx": {
-    "card": 10,
-    "modal": 3,
-    "badge": 7
-  },
   "src/components/AuthModal.tsx": {
     "card": 2,
     "modal": 1,
@@ -20,12 +15,12 @@
     "badge": 0
   },
   "src/components/HomePortal.tsx": {
-    "card": 7,
+    "card": 4,
     "modal": 1,
     "badge": 0
   },
   "src/components/about/AboutPage.tsx": {
-    "card": 19,
+    "card": 5,
     "modal": 1,
     "badge": 13
   },
@@ -45,7 +40,7 @@
     "badge": 0
   },
   "src/components/admin/AutomationDashboard.tsx": {
-    "card": 14,
+    "card": 2,
     "modal": 0,
     "badge": 0
   },
@@ -81,11 +76,6 @@
   },
   "src/components/admin/ObsidianAdminHub.tsx": {
     "card": 15,
-    "modal": 0,
-    "badge": 0
-  },
-  "src/components/admin/OpsConsole.tsx": {
-    "card": 3,
     "modal": 0,
     "badge": 0
   },
@@ -150,7 +140,7 @@
     "badge": 0
   },
   "src/components/admin/ops-console/OverviewTab.tsx": {
-    "card": 43,
+    "card": 11,
     "modal": 0,
     "badge": 0
   },
@@ -170,7 +160,7 @@
     "badge": 0
   },
   "src/components/agency/AgencyPortal.tsx": {
-    "card": 14,
+    "card": 6,
     "modal": 0,
     "badge": 0
   },
@@ -185,17 +175,12 @@
     "badge": 0
   },
   "src/components/agent/CsvBatchImporter.tsx": {
-    "card": 6,
+    "card": 5,
     "modal": 0,
     "badge": 2
   },
   "src/components/agent/FieldAgentAccessGuard.tsx": {
     "card": 3,
-    "modal": 0,
-    "badge": 0
-  },
-  "src/components/agent/FieldAgentApp.tsx": {
-    "card": 1,
     "modal": 0,
     "badge": 0
   },
@@ -205,12 +190,12 @@
     "badge": 0
   },
   "src/components/agent/InteractiveVisitsMap.tsx": {
-    "card": 8,
+    "card": 6,
     "modal": 0,
     "badge": 0
   },
   "src/components/agent/NfcComplianceAuditTrail.tsx": {
-    "card": 20,
+    "card": 13,
     "modal": 3,
     "badge": 0
   },
@@ -240,7 +225,7 @@
     "badge": 0
   },
   "src/components/agent/QrComplianceScannerModal.tsx": {
-    "card": 12,
+    "card": 1,
     "modal": 0,
     "badge": 0
   },
@@ -305,12 +290,12 @@
     "badge": 0
   },
   "src/components/agent/field/ItemizedSyncQueueTracker.tsx": {
-    "card": 2,
+    "card": 1,
     "modal": 0,
     "badge": 0
   },
   "src/components/agents/AgentOrchestratorPanel.tsx": {
-    "card": 19,
+    "card": 0,
     "modal": 0,
     "badge": 3
   },
@@ -320,12 +305,12 @@
     "badge": 2
   },
   "src/components/ai/AIAdvisorDashboard.tsx": {
-    "card": 12,
+    "card": 3,
     "modal": 0,
     "badge": 3
   },
   "src/components/ai/AIBusinessManager.tsx": {
-    "card": 21,
+    "card": 14,
     "modal": 0,
     "badge": 2
   },
@@ -360,7 +345,7 @@
     "badge": 0
   },
   "src/components/banking/BankConnectWorkspace.tsx": {
-    "card": 31,
+    "card": 28,
     "modal": 2,
     "badge": 5
   },
@@ -370,7 +355,7 @@
     "badge": 0
   },
   "src/components/blog/BlogPage.tsx": {
-    "card": 36,
+    "card": 34,
     "modal": 0,
     "badge": 6
   },
@@ -565,7 +550,7 @@
     "badge": 0
   },
   "src/components/commerce/CoreCommerceDashboard.tsx": {
-    "card": 20,
+    "card": 3,
     "modal": 0,
     "badge": 6
   },
@@ -575,7 +560,7 @@
     "badge": 0
   },
   "src/components/community/AwardsTab.tsx": {
-    "card": 25,
+    "card": 12,
     "modal": 0,
     "badge": 7
   },
@@ -610,7 +595,7 @@
     "badge": 0
   },
   "src/components/compliance/BeneficialOwnership.tsx": {
-    "card": 12,
+    "card": 4,
     "modal": 0,
     "badge": 2
   },
@@ -645,7 +630,7 @@
     "badge": 0
   },
   "src/components/compliance/tracker/MunicipalPermitTab.tsx": {
-    "card": 24,
+    "card": 18,
     "modal": 0,
     "badge": 1
   },
@@ -670,7 +655,7 @@
     "badge": 0
   },
   "src/components/crm/CRMPage.tsx": {
-    "card": 9,
+    "card": 1,
     "modal": 0,
     "badge": 0
   },
@@ -725,17 +710,17 @@
     "badge": 0
   },
   "src/components/dashboard/FranchiseePortal.tsx": {
-    "card": 13,
+    "card": 5,
     "modal": 0,
     "badge": 4
   },
   "src/components/dashboard/FreeBenefitsHub.tsx": {
-    "card": 21,
+    "card": 13,
     "modal": 3,
     "badge": 8
   },
   "src/components/dashboard/FundingPipeline.tsx": {
-    "card": 5,
+    "card": 2,
     "modal": 0,
     "badge": 0
   },
@@ -745,7 +730,7 @@
     "badge": 5
   },
   "src/components/dashboard/SMMECommandNode.tsx": {
-    "card": 17,
+    "card": 4,
     "modal": 0,
     "badge": 2
   },
@@ -755,7 +740,7 @@
     "badge": 3
   },
   "src/components/dashboard/TransformationDashboard.tsx": {
-    "card": 11,
+    "card": 2,
     "modal": 0,
     "badge": 0
   },
@@ -765,12 +750,12 @@
     "badge": 0
   },
   "src/components/dashboard/WhatsAppFirstDashboard.tsx": {
-    "card": 13,
+    "card": 5,
     "modal": 0,
     "badge": 0
   },
   "src/components/dashboard/WhatsAppOS.tsx": {
-    "card": 6,
+    "card": 3,
     "modal": 0,
     "badge": 0
   },
@@ -795,7 +780,7 @@
     "badge": 0
   },
   "src/components/dashboard/idea-validator/IdeaInputForm.tsx": {
-    "card": 3,
+    "card": 2,
     "modal": 0,
     "badge": 0
   },
@@ -855,12 +840,12 @@
     "badge": 0
   },
   "src/components/dashboard/supplier-network/PoolsTab.tsx": {
-    "card": 25,
+    "card": 18,
     "modal": 0,
     "badge": 2
   },
   "src/components/dashboard/supplier-network/SupplierTab.tsx": {
-    "card": 16,
+    "card": 14,
     "modal": 0,
     "badge": 0
   },
@@ -935,9 +920,9 @@
     "badge": 0
   },
   "src/components/directory/DirectorySearch.tsx": {
-    "card": 24,
+    "card": 13,
     "modal": 5,
-    "badge": 3
+    "badge": 4
   },
   "src/components/directory/DirectoryUpgrade.tsx": {
     "card": 11,
@@ -970,7 +955,7 @@
     "badge": 0
   },
   "src/components/email/EmailDashboard.tsx": {
-    "card": 28,
+    "card": 15,
     "modal": 0,
     "badge": 3
   },
@@ -980,7 +965,7 @@
     "badge": 0
   },
   "src/components/funding/FundingReadinessDashboard.tsx": {
-    "card": 11,
+    "card": 4,
     "modal": 0,
     "badge": 3
   },
@@ -1040,22 +1025,17 @@
     "badge": 0
   },
   "src/components/home-portal/HomeTab.tsx": {
-    "card": 22,
+    "card": 14,
     "modal": 0,
     "badge": 2
   },
-  "src/components/home-portal/OtherTabsDispatcher.tsx": {
-    "card": 3,
-    "modal": 0,
-    "badge": 0
-  },
   "src/components/intelligence/BusinessIntelligenceDashboard.tsx": {
-    "card": 12,
+    "card": 1,
     "modal": 0,
     "badge": 4
   },
   "src/components/intelligence/NetworkInsights.tsx": {
-    "card": 18,
+    "card": 7,
     "modal": 0,
     "badge": 4
   },
@@ -1070,17 +1050,17 @@
     "badge": 0
   },
   "src/components/investor/CohortPerformanceDashboard.tsx": {
-    "card": 5,
+    "card": 2,
     "modal": 0,
     "badge": 0
   },
   "src/components/investor/InvestorDashboard.tsx": {
-    "card": 9,
+    "card": 6,
     "modal": 0,
     "badge": 5
   },
   "src/components/investor/InvestorHub.tsx": {
-    "card": 60,
+    "card": 56,
     "modal": 0,
     "badge": 6
   },
@@ -1120,7 +1100,7 @@
     "badge": 1
   },
   "src/components/layout/Header.tsx": {
-    "card": 2,
+    "card": 0,
     "modal": 3,
     "badge": 1
   },
@@ -1145,12 +1125,12 @@
     "badge": 5
   },
   "src/components/marketplace/BusinessAppsStore.tsx": {
-    "card": 14,
+    "card": 11,
     "modal": 0,
     "badge": 0
   },
   "src/components/modules/PlatformModulesHub.tsx": {
-    "card": 9,
+    "card": 6,
     "modal": 0,
     "badge": 2
   },
@@ -1160,7 +1140,7 @@
     "badge": 0
   },
   "src/components/municipality/MunicipalityOS.tsx": {
-    "card": 16,
+    "card": 15,
     "modal": 0,
     "badge": 0
   },
@@ -1200,7 +1180,7 @@
     "badge": 0
   },
   "src/components/onboarding/OnboardingWizard.tsx": {
-    "card": 15,
+    "card": 13,
     "modal": 0,
     "badge": 4
   },
@@ -1225,7 +1205,7 @@
     "badge": 0
   },
   "src/components/partners/PartnerPortal.tsx": {
-    "card": 48,
+    "card": 40,
     "modal": 0,
     "badge": 1
   },
@@ -1255,7 +1235,7 @@
     "badge": 0
   },
   "src/components/revenue/RevenueDashboard.tsx": {
-    "card": 18,
+    "card": 9,
     "modal": 0,
     "badge": 4
   },
@@ -1285,7 +1265,7 @@
     "badge": 0
   },
   "src/components/support/BusinessSupportPage.tsx": {
-    "card": 33,
+    "card": 22,
     "modal": 0,
     "badge": 3
   },
@@ -1385,9 +1365,14 @@
     "badge": 0
   },
   "src/components/verification/BankVerification.tsx": {
-    "card": 20,
+    "card": 17,
     "modal": 0,
     "badge": 3
+  },
+  "src/components/verification/CertificateVerificationPage.tsx": {
+    "card": 6,
+    "modal": 3,
+    "badge": 7
   },
   "src/components/verification/ComplianceDocumentsSection.tsx": {
     "card": 2,
@@ -1400,7 +1385,7 @@
     "badge": 0
   },
   "src/components/verification/QrScannerModal.tsx": {
-    "card": 2,
+    "card": 0,
     "modal": 1,
     "badge": 0
   },
@@ -1420,9 +1405,9 @@
     "badge": 3
   },
   "src/components/verification/VerifyPage.tsx": {
-    "card": 6,
+    "card": 2,
     "modal": 0,
-    "badge": 2
+    "badge": 1
   },
   "src/components/verification/verify-page/DocumentPreviewModal.tsx": {
     "card": 1,

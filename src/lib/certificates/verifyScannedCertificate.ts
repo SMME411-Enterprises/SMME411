@@ -4,7 +4,7 @@
 // scanner components that need to confirm a certificate actually exists
 // before treating it as verified. Queries the same `certificates` then
 // `certifications` tables, by id/certificate_number/verification_hash, that
-// src/app/verify/certificate/[id]/page.tsx already queries directly from
+// src/components/verification/CertificateVerificationPage.tsx already queries directly from
 // the client (both tables carry a public SELECT RLS policy -- see
 // supabase/migrations/438_fix_trust_certificate_rls_gaps.sql). Returns
 // found: false rather than throwing or fabricating a record when nothing

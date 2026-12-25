@@ -41,6 +41,7 @@ import { formatTrustScore, TRUST_TIERS } from '../../lib/score/trustScale';
 import { api } from '../../lib/api/APIClient';
 import { useNdaGate } from '../../lib/investor/useNdaGate';
 import { ModalShell } from '../ui/ModalShell';
+import { Card } from '../ui/Card';
 import { StatusBadge } from '../ui/StatusBadge';
 
 interface InvestorDashboardProps {
@@ -410,7 +411,7 @@ export function InvestorDashboard({ onTriggerNotification, onNavigateToTab }: In
 
         <div className="flex items-center gap-2">
           {/* View Switcher */}
-          <div className="flex bg-slate-900 p-1 rounded-xl border border-slate-800 font-mono text-xs">
+          <Card radius="xl" padding="none" className="flex p-1 font-mono text-xs">
             <button
               onClick={() => setActiveView('hub')}
               className={`px-3 py-1.5 rounded-lg font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
@@ -427,7 +428,7 @@ export function InvestorDashboard({ onTriggerNotification, onNavigateToTab }: In
             >
               <Compass className="w-3.5 h-3.5" /> Live Telemetry
             </button>
-          </div>
+          </Card>
 
           <button
             type="button"

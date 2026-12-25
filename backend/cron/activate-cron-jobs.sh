@@ -44,10 +44,14 @@ run_task() {
 
 echo "🚀 [$(date -u +'%Y-%m-%dT%H:%M:%SZ')] Bootstrapping SMME411 Cron Tasks (task: ${TASK})..."
 
-# Verify environment variables
-if [ -z "${SUPABASE_URL:-}" ] || [ -z "${SUPABASE_SERVICE_ROLE_KEY:-}" ]; then
+# Verify variables needed by Supabase Edge Function tasks. The alert,
+# advisor, email, and reporting tasks use the deployed app/CRON_SECRET
+# contract instead and must not be blocked by these credentials.
+if [ "$TASK" = "all" ] || [ "$TASK" = "daily" ] || [ "$TASK" = "followup" ]; then
+  if [ -z "${SUPABASE_URL:-}" ] || [ -z "${SUPABASE_SERVICE_ROLE_KEY:-}" ]; then
     echo "❌ CRITICAL: SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY environment keys are missing." >&2
     exit 1
+  fi
 fi
 
 # ====================================================================

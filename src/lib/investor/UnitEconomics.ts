@@ -1,4 +1,8 @@
 // src/lib/investor/UnitEconomics.ts
+//
+// NOTE: src/lib/investment/ is a distinct module -- investment
+// "tracks" (use-of-funds breakdowns). This directory holds
+// investor-portal utilities (NDA gate, unit economics, commitments).
 
 import { BusinessInfo } from '../../types';
 

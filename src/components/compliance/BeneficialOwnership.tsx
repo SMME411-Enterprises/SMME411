@@ -16,6 +16,7 @@ import {
   Award
 } from 'lucide-react';
 import { jsPDF } from 'jspdf';
+import { Card } from '../ui/Card';
 import { supabase } from '../../lib/db/supabase';
 import { useAuth } from '../../lib/AuthContext';
 import { validateSouthAfricanId } from '../../lib/validation/southAfricanId';
@@ -677,7 +678,7 @@ export function BeneficialOwnership({ businessId }: BeneficialOwnershipProps) {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 bg-slate-900 border border-slate-800 p-4 rounded-xl text-xxs">
+          <Card radius="xl" padding="sm" className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xxs">
             <div>
               <span className="text-slate-500 block uppercase font-mono">CIPC Reference</span>
               <strong className="text-blue-400 font-bold font-mono">Not filed with CIPC</strong>
@@ -694,7 +695,7 @@ export function BeneficialOwnership({ businessId }: BeneficialOwnershipProps) {
               <span className="text-slate-500 block uppercase font-mono">Filing Status</span>
               <strong className="text-emerald-400 font-bold uppercase">{declaration.status}</strong>
             </div>
-          </div>
+          </Card>
 
           <div className="flex flex-col sm:flex-row gap-2 pt-2 text-xxs">
             <button 
@@ -740,7 +741,7 @@ export function BeneficialOwnership({ businessId }: BeneficialOwnershipProps) {
       {/* ADD OWNER MODAL POPUP */}
       {showAddOwner && (
         <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-md shadow-2xl p-6 relative flex flex-col max-h-[90vh]">
+          <Card radius="2xl" padding="md" className="w-full max-w-md shadow-2xl relative flex flex-col max-h-[90vh]">
             <button 
               onClick={() => setShowAddOwner(false)}
               className="absolute top-4 right-4 text-slate-400 hover:text-slate-100 transition-colors"
@@ -856,14 +857,14 @@ export function BeneficialOwnership({ businessId }: BeneficialOwnershipProps) {
                 Add Owner
               </button>
             </div>
-          </div>
+          </Card>
         </div>
       )}
 
       {/* ADD SECURITY ENTRY MODAL */}
       {showAddSecurity && (
         <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-md shadow-2xl p-6 relative flex flex-col max-h-[90vh]">
+          <Card radius="2xl" padding="md" className="w-full max-w-md shadow-2xl relative flex flex-col max-h-[90vh]">
             <button 
               onClick={() => setShowAddSecurity(false)}
               className="absolute top-4 right-4 text-slate-400 hover:text-slate-100 transition-colors"
@@ -974,7 +975,7 @@ export function BeneficialOwnership({ businessId }: BeneficialOwnershipProps) {
                 Save entry
               </button>
             </div>
-          </div>
+          </Card>
         </div>
       )}
 

@@ -1,3 +1,8 @@
+// src/lib/journeys/journey-map.ts
+//
+// NOTE: src/lib/journey/ (singular) is a distinct module -- the
+// Trust-Score-driven progressive-disclosure engine (featureVisibility.ts),
+// not this static per-stage step/screen map.
 import { User } from '../../types';
 
 export const JOURNEYS = {

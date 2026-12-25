@@ -259,7 +259,7 @@ export function BusinessSupportPage({
       </Card>
 
       {/* CORE SECTORS NAVIGATION ROW */}
-      <div className="bg-slate-900 border border-slate-800 p-2 rounded-2xl grid grid-cols-2 md:grid-cols-5 gap-2 shadow-md">
+      <Card radius="2xl" padding="none" className="p-2 grid grid-cols-2 md:grid-cols-5 gap-2 shadow-md">
         <button
           onClick={() => setActiveSubTab('ai-coach')}
           className={`py-3 px-2 rounded-xl text-xxs block font-extrabold uppercase tracking-wide border cursor-pointer transition-all ${
@@ -329,7 +329,7 @@ export function BusinessSupportPage({
             Newsletter & Contact
           </div>
         </button>
-      </div>
+      </Card>
 
       {/* DETAILED VIEWS OUTLINE */}
       <div className="grid grid-cols-1 gap-6">
@@ -501,7 +501,7 @@ export function BusinessSupportPage({
                       <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
                     </div>
 
-                    <div className="relative bg-slate-900 aspect-video rounded-xl border border-slate-800 overflow-hidden flex items-center justify-center" id="avatar-video-screen-sim">
+                    <Card radius="xl" padding="none" className="relative aspect-video flex items-center justify-center" id="avatar-video-screen-sim">
                       
                       {/* Video visual layer */}
                       <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-900/10 to-slate-950 flex flex-col justify-end p-3">
@@ -523,11 +523,11 @@ export function BusinessSupportPage({
                           <Play className="w-5 h-5 fill-white ml-0.5" />
                         </button>
                       )}
-                    </div>
+                    </Card>
 
-                    <div className="bg-slate-900 p-3 rounded-xl border border-slate-800 text-xxs font-mono text-slate-300 leading-normal">
+                    <Card radius="xl" padding="none" className="p-3 text-xxs font-mono text-slate-300 leading-normal">
                       🎙️ "{avatarMessage}"
-                    </div>
+                    </Card>
 
                     <form onSubmit={(e) => { e.preventDefault(); setAvatarInput(''); triggerAvatarSpeak(); }} className="flex gap-2">
                       <input
@@ -628,7 +628,7 @@ export function BusinessSupportPage({
                   
                   <div className="space-y-3 max-h-[300px] overflow-y-auto pr-1">
                     {activeTickets.map((tc) => (
-                      <div key={tc.id} className="p-3.5 bg-slate-900 border border-slate-800 rounded-xl space-y-1.5 flex justify-between items-start gap-4">
+                      <Card key={tc.id} radius="xl" padding="none" className="p-3.5 space-y-1.5 flex justify-between items-start gap-4">
                         <div className="space-y-1 text-xxs">
                           <div className="flex items-center gap-2">
                             <span className="font-mono text-slate-100 font-extrabold uppercase">{tc.id}</span>
@@ -645,7 +645,7 @@ export function BusinessSupportPage({
                         }`}>
                           {tc.status}
                         </span>
-                      </div>
+                      </Card>
                     ))}
                   </div>
                 </div>

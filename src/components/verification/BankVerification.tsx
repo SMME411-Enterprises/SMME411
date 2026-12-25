@@ -624,9 +624,9 @@ export function BankVerification({ businessId, onSuccess, onClose }: BankVerific
                     />
                     
                     <label htmlFor="statement-file-input" className="cursor-pointer space-y-3 block">
-                      <div className="p-3.5 bg-slate-900 border border-slate-800 rounded-xl inline-block text-slate-400">
+                      <Card radius="xl" padding="none" className="p-3.5 inline-block text-slate-400">
                         <UploadCloud className="w-6 h-6 mx-auto text-indigo-400" />
-                      </div>
+                      </Card>
                       <div className="space-y-1">
                         <p className="text-xs font-bold text-slate-100 font-sans">Drag & Drop official bank statement PDF here</p>
                         <p className="text-[10px] text-slate-500 font-mono">or click to browse local files</p>

@@ -588,6 +588,59 @@ router.get('/success', async (req, res) => {
   }
 });
 
+// Shared shell for the two Kazang "redirect notice" pages (the receipt
+// below and GET /cancel) -- both used to independently declare the same
+// doctype/head/Tailwind-CDN-script/body-wrapper/5-second-countdown-script
+// boilerplate, with only the title, Google Fonts weight list, and inner
+// body content differing. Extracted so a future change to that shell
+// (e.g. swapping the CDN script for the app's own built CSS) only needs
+// to happen once. GET /pay's mock terminal page is a genuinely different
+// UI (interactive, no countdown) and intentionally isn't folded in here.
+function renderRedirectPage({
+  title,
+  fontWeights,
+  bodyHtml,
+  redirectText = 'Auto-redirecting back to SMME411 OS Workspace in',
+  returnButtonClass = 'block w-full bg-indigo-600 hover:bg-indigo-500 active:scale-[0.99] text-white text-xs font-bold uppercase py-3 rounded-xl tracking-wider transition-all shadow-lg shadow-indigo-600/10 cursor-pointer'
+}) {
+  return `
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>${escapeHtml(title)}</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?${fontWeights}&display=swap" rel="stylesheet">
+</head>
+<body class="bg-slate-950 text-white min-h-screen flex items-center justify-center p-4">
+  <div class="w-full max-w-md bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl space-y-6 text-center">
+    ${bodyHtml}
+    <div class="space-y-4">
+      <p class="text-[10px] font-mono text-slate-500">
+        ${redirectText} <span id="counter" class="text-indigo-400 font-black">5</span> seconds...
+      </p>
+      <a href="/" class="${returnButtonClass}">
+        Return to SMME411 Workspace
+      </a>
+    </div>
+  </div>
+  <script>
+    let secondsLeft = 5;
+    const timer = setInterval(() => {
+      secondsLeft--;
+      document.getElementById('counter').innerText = secondsLeft;
+      if (secondsLeft <= 0) {
+        clearInterval(timer);
+        window.location.href = '/';
+      }
+    }, 1000);
+  </script>
+</body>
+</html>
+  `;
+}
+
 // Shared receipt template for GET /success, in both its "already confirmed"
 // and "awaiting confirmation" (production, pre-webhook) states.
 function renderKazangReceipt({ kazangRef, cell, network, amount, commission, newBalance, nextScore, pending }) {
@@ -645,42 +698,11 @@ function renderKazangReceipt({ kazangRef, cell, network, amount, commission, new
       </div>
     </div>`;
 
-  return `
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Lesaka Receipt</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;850&family=JetBrains+Mono:wght@400;750&display=swap" rel="stylesheet">
-</head>
-<body class="bg-slate-950 text-white min-h-screen flex items-center justify-center p-4">
-  <div class="w-full max-w-md bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl space-y-6 text-center">
-    ${body}
-    <div class="space-y-4">
-      <p class="text-[10px] font-mono text-slate-500">
-        Auto-redirecting back to SMME411 OS Workspace in <span id="counter" class="text-indigo-400 font-black">5</span> seconds...
-      </p>
-      <a href="/" class="block w-full bg-indigo-600 hover:bg-indigo-500 active:scale-[0.99] text-white text-xs font-bold uppercase py-3 rounded-xl tracking-wider transition-all shadow-lg shadow-indigo-600/10 cursor-pointer">
-        Return to SMME411 Workspace
-      </a>
-    </div>
-  </div>
-  <script>
-    let secondsLeft = 5;
-    const timer = setInterval(() => {
-      secondsLeft--;
-      document.getElementById('counter').innerText = secondsLeft;
-      if (secondsLeft <= 0) {
-        clearInterval(timer);
-        window.location.href = '/';
-      }
-    }, 1000);
-  </script>
-</body>
-</html>
-  `;
+  return renderRedirectPage({
+    title: 'Lesaka Receipt',
+    fontWeights: 'family=Inter:wght@400;500;600;700;850&family=JetBrains+Mono:wght@400;750',
+    bodyHtml: body
+  });
 }
 
 // 3. GET /cancel - Cancel transaction and display error
@@ -701,19 +723,7 @@ router.get('/cancel', async (req, res) => {
     }
   }
 
-  const cancelHtml = `
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Lesaka Transaction Aborted</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;750&display=swap" rel="stylesheet">
-</head>
-<body class="bg-slate-950 text-white min-h-screen flex items-center justify-center p-4">
-  <div class="w-full max-w-md bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl space-y-6 text-center">
-    
+  const cancelBody = `
     <!-- Big Cancel Icon -->
     <div class="mx-auto w-16 h-16 bg-red-500/10 text-red-400 border border-red-500/30 rounded-full flex items-center justify-center font-bold text-2xl shadow-lg shadow-red-500/5">
       ✕
@@ -723,35 +733,15 @@ router.get('/cancel', async (req, res) => {
     <div class="space-y-1">
       <h2 class="text-xl font-extrabold text-white">Transaction Cancelled</h2>
       <p class="text-xs text-slate-450">The request was aborted. No funds have been debited from your wallet.</p>
-    </div>
+    </div>`;
 
-    <!-- Auto-redirect warning -->
-    <div class="space-y-4">
-      <p class="text-[10px] font-mono text-slate-500">
-        Redirecting back to SMME411 OS Workspace in <span id="counter" class="text-indigo-400 font-black">5</span> seconds...
-      </p>
-      
-      <a href="/" class="block w-full bg-slate-800 hover:bg-slate-700 active:scale-[0.99] text-slate-200 text-xs font-bold uppercase py-3 rounded-xl tracking-wider transition-all cursor-pointer">
-        Return to SMME411 Workspace
-      </a>
-    </div>
-
-  </div>
-
-  <script>
-    let secondsLeft = 5;
-    const timer = setInterval(() => {
-      secondsLeft--;
-      document.getElementById('counter').innerText = secondsLeft;
-      if (secondsLeft <= 0) {
-        clearInterval(timer);
-        window.location.href = '/';
-      }
-    }, 1000);
-  </script>
-</body>
-</html>
-  `;
+  const cancelHtml = renderRedirectPage({
+    title: 'Lesaka Transaction Aborted',
+    fontWeights: 'family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;750',
+    bodyHtml: cancelBody,
+    redirectText: 'Redirecting back to SMME411 OS Workspace in',
+    returnButtonClass: 'block w-full bg-slate-800 hover:bg-slate-700 active:scale-[0.99] text-slate-200 text-xs font-bold uppercase py-3 rounded-xl tracking-wider transition-all cursor-pointer'
+  });
   res.send(cancelHtml);
 });
 

@@ -885,7 +885,7 @@ export function AutomationDashboard() {
         <div className="lg:col-span-2 space-y-6">
           
           {/* MANUAL TRIGGERS QUICK ACTION MODULE */}
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 space-y-4">
+          <Card radius="3xl" padding="none" className="p-5 space-y-4">
             <div className="flex items-center gap-2 border-b border-slate-800 pb-3">
               <Sparkles className="w-4.5 h-4.5 text-yellow-500 fill-yellow-500/10" />
               <h3 className="font-extrabold text-sm text-slate-100">Manual Agent Content Invocations</h3>
@@ -1095,9 +1095,9 @@ export function AutomationDashboard() {
                   </button>
                 </div>
 
-                <div className="text-[11px] text-slate-300 leading-relaxed font-sans max-h-[160px] overflow-y-auto whitespace-pre-wrap select-text pr-2 bg-slate-900 border border-slate-800 rounded-xl p-3">
+                <Card radius="xl" padding="sm" className="text-[11px] text-slate-300 leading-relaxed font-sans max-h-[160px] overflow-y-auto whitespace-pre-wrap select-text pr-2">
                   {generatedOutput.content}
-                </div>
+                </Card>
                 
                 <div className="flex items-center justify-between text-[8px] font-mono text-slate-500">
                   <span>
@@ -1118,14 +1118,14 @@ export function AutomationDashboard() {
                 <p className="text-[11px] text-rose-200 font-mono">{triggerError}</p>
               </div>
             )}
-          </div>
+          </Card>
 
           {/* MAKE.COM SCENARIO TEMPLATE PLANNER -- illustrative only, see the
               "Local preview only" banner above; none of these run on any
               real schedule, so status labels below read "Planned"/
               "Disabled" rather than "Active"/"Inactive" to avoid implying a
               live automation state. */}
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 space-y-4">
+          <Card radius="3xl" padding="none" className="p-5 space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-3">
               <div className="flex items-center gap-2">
                 <Radio className="w-5 h-5 text-indigo-400 animate-pulse" />
@@ -1308,7 +1308,7 @@ export function AutomationDashboard() {
                 ))
               )}
             </div>
-          </div>
+          </Card>
 
         </div>
 
@@ -1316,7 +1316,7 @@ export function AutomationDashboard() {
         <div className="space-y-6">
           
           {/* PREREQUISITES VERIFIABILTY MODULE */}
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 space-y-4">
+          <Card radius="3xl" padding="none" className="p-5 space-y-4">
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
               <div className="flex items-center gap-2 text-slate-100">
                 <Settings className="w-4.5 h-4.5 text-blue-400" />
@@ -1381,10 +1381,10 @@ export function AutomationDashboard() {
                 These values are stored in this browser tab only -- they are never sent to, or verified against, any server. Do not paste real API keys or secrets here.
               </span>
             </div>
-          </div>
+          </Card>
 
           {/* WEBHOOK SANDBOX PING GENERATOR */}
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 space-y-4">
+          <Card radius="3xl" padding="none" className="p-5 space-y-4">
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
               <div className="flex items-center gap-2 text-slate-100">
                 <Terminal className="w-4.5 h-4.5 text-pink-400" />
@@ -1451,10 +1451,10 @@ export function AutomationDashboard() {
                 </pre>
               </div>
             )}
-          </div>
+          </Card>
 
           {/* ACTIVE RECENT LOG EVENTS FEED */}
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 space-y-4">
+          <Card radius="3xl" padding="none" className="p-5 space-y-4">
             <div className="flex flex-col gap-2 border-b border-slate-800 pb-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
@@ -1538,7 +1538,7 @@ export function AutomationDashboard() {
                 ))
               )}
             </div>
-          </div>
+          </Card>
 
         </div>
 

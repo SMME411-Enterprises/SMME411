@@ -551,7 +551,7 @@ export function CoreCommerceDashboard({ triggerNotification, onNavigateToWallet 
         </div>
 
         {/* Dynamic sub navigation */}
-        <div className="flex bg-slate-900 border border-slate-800 p-1 rounded-xl font-mono text-[10px] shadow-inner">
+        <Card padding="none" className="flex p-1 font-mono text-[10px] shadow-inner">
           <button 
             onClick={() => setSubTab('pos')}
             className={`px-4 py-2 rounded-lg flex items-center gap-1.5 font-bold uppercase transition-all whitespace-nowrap ${subTab === 'pos' ? 'bg-emerald-600 text-white shadow-lg' : 'text-slate-400 hover:text-slate-100'}`}
@@ -573,7 +573,7 @@ export function CoreCommerceDashboard({ triggerNotification, onNavigateToWallet 
             <Truck className="w-3.5 h-3.5" />
             Supplier Procurement ({purchaseOrders.length})
           </button>
-        </div>
+        </Card>
       </div>
 
       {/* POS REGISTER INTERFACE TAB */}
@@ -582,7 +582,7 @@ export function CoreCommerceDashboard({ triggerNotification, onNavigateToWallet 
           
           {/* Basket Product Catalog (Left side - 2 Cols) */}
           <div className="lg:col-span-2 space-y-4">
-            <div className="bg-slate-900 border border-slate-800 p-4 rounded-3xl flex flex-col md:flex-row items-center justify-between gap-4">
+            <Card radius="3xl" padding="sm" className="flex flex-col md:flex-row items-center justify-between gap-4">
               <div className="flex items-center gap-2 w-full md:w-auto">
                 <div className="relative flex-1 md:w-72">
                   <Search className="w-4 h-4 text-slate-500 absolute left-3 top-3" />
@@ -619,7 +619,7 @@ export function CoreCommerceDashboard({ triggerNotification, onNavigateToWallet 
                   <option value="Beverages">Beverages</option>
                 </select>
               </div>
-            </div>
+            </Card>
 
             {/* Product grid shelf */}
             <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
@@ -680,7 +680,7 @@ export function CoreCommerceDashboard({ triggerNotification, onNavigateToWallet 
 
             {/* Daily stats footer of standard store registry */}
             {dailyReport && (
-              <div className="bg-slate-900 border border-slate-800 p-5 rounded-3xl grid grid-cols-3 gap-4 text-center font-mono text-xxs">
+              <Card radius="3xl" padding="none" className="p-5 grid grid-cols-3 gap-4 text-center font-mono text-xxs">
                 <div className="space-y-1">
                   <span className="text-slate-400 block text-[9px] uppercase">Today's Transactions</span>
                   <strong className="text-slate-100 text-base block font-mono">{dailyReport.transactionCount} clear purchases</strong>
@@ -693,12 +693,12 @@ export function CoreCommerceDashboard({ triggerNotification, onNavigateToWallet 
                   <span className="text-slate-400 block text-[9px] uppercase">Average Ticket Value</span>
                   <strong className="text-slate-100 text-base block font-mono">R {dailyReport.averageTicket.toLocaleString()}</strong>
                 </div>
-              </div>
+              </Card>
             )}
           </div>
 
           {/* POS Cart Checkout sidebar (Right side - 1 Col) */}
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 flex flex-col justify-between h-[520px] font-mono text-xxs">
+          <Card radius="3xl" padding="none" className="p-5 flex flex-col justify-between h-[520px] font-mono text-xxs">
             
             <div className="space-y-4 max-h-[340px] overflow-y-auto scrollbar-none">
               <div className="flex justify-between items-center border-b border-slate-800 pb-3">
@@ -860,7 +860,7 @@ export function CoreCommerceDashboard({ triggerNotification, onNavigateToWallet 
               </button>
             </div>
 
-          </div>
+          </Card>
 
         </div>
       )}
@@ -869,7 +869,7 @@ export function CoreCommerceDashboard({ triggerNotification, onNavigateToWallet 
       {subTab === 'inventory' && (
         <div className="space-y-4 animate-fade-in" id="inventory-view">
           
-          <div className="bg-slate-900 border border-slate-800 p-5 rounded-3xl flex flex-col md:flex-row justify-between items-center gap-4">
+          <Card radius="3xl" padding="none" className="p-5 flex flex-col md:flex-row justify-between items-center gap-4">
             <div className="flex flex-wrap items-center gap-3 font-mono text-xxs">
               <span className="text-slate-400">Filter shelves:</span>
               <button 
@@ -914,7 +914,7 @@ export function CoreCommerceDashboard({ triggerNotification, onNavigateToWallet 
                 Trigger Auto-reorders
               </button>
             </div>
-          </div>
+          </Card>
 
           {/* Inventory Table mapping */}
           <Card radius="3xl" padding="none" className="font-mono text-xxs">
@@ -1146,7 +1146,7 @@ export function CoreCommerceDashboard({ triggerNotification, onNavigateToWallet 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             
             {/* Real-time B2B quoting widget (Part 1.3 Specs) */}
-            <div className="lg:col-span-2 bg-slate-900 border border-slate-800 p-5 rounded-3xl space-y-4">
+            <Card radius="3xl" padding="none" className="lg:col-span-2 p-5 space-y-4">
               
               <div>
                 <span className="text-[10px] uppercase text-emerald-400 font-bold block">Wholesaler Price comparison engine</span>
@@ -1198,7 +1198,7 @@ export function CoreCommerceDashboard({ triggerNotification, onNavigateToWallet 
                 ) : (
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-3 font-mono text-xxs">
                     {availableQuotes.map((q, index) => (
-                      <div key={q.supplierId} className="bg-slate-900 border border-slate-800 p-3.5 rounded-xl relative overflow-hidden flex flex-col justify-between h-36">
+                      <Card key={q.supplierId} padding="none" className="p-3.5 relative flex flex-col justify-between h-36">
                         {index === 0 && (
                           <span className="absolute top-0 right-0 bg-teal-500 text-white font-bold px-2 py-0.5 rounded-bl text-[8px] uppercase tracking-wider font-sans">
                             BEST PRICE
@@ -1218,16 +1218,16 @@ export function CoreCommerceDashboard({ triggerNotification, onNavigateToWallet 
                           <span>Transit: <strong>{q.deliveryTime} days</strong></span>
                           <span>Est</span>
                         </div>
-                      </div>
+                      </Card>
                     ))}
                   </div>
                 )}
               </div>
 
-            </div>
+            </Card>
 
             {/* Split Purchase Orders Pipeline (Right side - 1 Col) */}
-            <div className="bg-slate-900 border border-slate-800 p-5 rounded-3xl space-y-4 font-mono text-[10px] flex flex-col justify-between">
+            <Card radius="3xl" padding="none" className="p-5 space-y-4 font-mono text-[10px] flex flex-col justify-between">
               
               <div className="space-y-4">
                 <div>
@@ -1312,7 +1312,7 @@ export function CoreCommerceDashboard({ triggerNotification, onNavigateToWallet 
                 </button>
               )}
 
-            </div>
+            </Card>
 
           </div>
 

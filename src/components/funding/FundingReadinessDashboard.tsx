@@ -302,7 +302,7 @@ export default function FundingReadinessDashboard({ businessInfo, salesList }: F
         <div className="lg:col-span-2 space-y-6">
           
           {/* LEDGER ANALYSIS METRICS */}
-          <Card radius="2xl" padding="md" className="shadow-xl space-y-4">
+          <Card radius="2xl" padding="sm" className="shadow-xl space-y-4">
             <div className="border-b border-slate-800 pb-2">
               <h3 className="font-extrabold text-slate-100 text-base">Shop Records & Calculations</h3>
               <p className="text-xxs text-slate-400">Your total profit and profit margins calculated from your sales records</p>
@@ -334,7 +334,7 @@ export default function FundingReadinessDashboard({ businessInfo, salesList }: F
           </Card>
 
           {/* ALTERNATIVE CREDIT FILE -- real cross-channel cash flow */}
-          <Card radius="2xl" padding="md" className="shadow-xl space-y-4">
+          <Card radius="2xl" padding="sm" className="shadow-xl space-y-4">
             <div className="border-b border-slate-800 pb-2">
               <h3 className="font-extrabold text-slate-100 text-base">Your Alternative Credit File</h3>
               <p className="text-xxs text-slate-400">Built from your real WhatsApp ledger, POS, Kazang and bank activity -- this is what funders see alongside your trust score.</p>
@@ -373,7 +373,7 @@ export default function FundingReadinessDashboard({ businessInfo, salesList }: F
           </Card>
 
           {/* CREDIT READINESS COMPLIANCE BENCHMARKS */}
-          <Card radius="2xl" padding="md" className="shadow-xl space-y-4">
+          <Card radius="2xl" padding="sm" className="shadow-xl space-y-4">
             <div className="border-b border-slate-800 pb-2">
               <h3 className="font-extrabold text-slate-100 text-base">Credit Underwriting Benchmarks</h3>
               <p className="text-xxs text-slate-400">Institutional indicators required to secure formal credit facilities in South Africa.</p>
@@ -424,7 +424,7 @@ export default function FundingReadinessDashboard({ businessInfo, salesList }: F
         <div className="space-y-6">
           
           {/* LOAN CALCULATOR WIDGET */}
-          <Card radius="2xl" padding="md" className="shadow-xl space-y-4" id="creditline-calculator-module">
+          <Card radius="2xl" padding="sm" className="shadow-xl space-y-4" id="creditline-calculator-module">
             <div className="flex items-center gap-2 border-b border-slate-800 pb-3">
               <Calculator className="w-5 h-5 text-indigo-400 animate-pulse" />
               <div>

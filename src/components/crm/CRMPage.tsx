@@ -365,7 +365,7 @@ export function CRMPage({
       )}
 
       {/* Main Module Navigation Tabs */}
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-900 border border-slate-800 p-2 rounded-2xl shadow-lg">
+      <Card radius="2xl" padding="none" className="flex flex-wrap items-center justify-between gap-3 p-2 shadow-lg">
         <div className="flex flex-wrap items-center gap-1.5">
           <button
             onClick={() => setActiveTab('pipeline')}
@@ -448,7 +448,7 @@ export function CRMPage({
             <span>AI Client Intelligence</span>
           </button>
         </div>
-      </div>
+      </Card>
 
       {/* Main Tab Views */}
       {activeTab === 'pipeline' && (
@@ -501,7 +501,7 @@ export function CRMPage({
 
       {activeTab === 'outreach' && (
         <div className="space-y-5">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <Card radius="2xl" padding="sm" className="shadow-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div>
               <h3 className="text-lg font-bold text-white flex items-center gap-2">
                 <Send className="w-5 h-5 text-emerald-400" />
@@ -519,12 +519,12 @@ export function CRMPage({
               <Send className="w-4 h-4" />
               <span>Launch New Broadcast</span>
             </button>
-          </div>
+          </Card>
 
           {/* Campaign History & Pre-built Templates */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
             {/* Sent Campaigns */}
-            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4">
+            <Card radius="2xl" padding="sm" className="shadow-xl space-y-4">
               <h4 className="text-sm font-mono font-bold text-slate-300 uppercase tracking-wider">
                 Recent Broadcast Dispatches ({campaigns.length})
               </h4>
@@ -583,10 +583,10 @@ export function CRMPage({
                   ))
                 )}
               </div>
-            </div>
+            </Card>
 
             {/* Template Library */}
-            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4">
+            <Card radius="2xl" padding="sm" className="shadow-xl space-y-4">
               <h4 className="text-sm font-mono font-bold text-slate-300 uppercase tracking-wider">
                 Township Messaging Templates ({templates.length})
               </h4>
@@ -618,7 +618,7 @@ export function CRMPage({
                   </div>
                 ))}
               </div>
-            </div>
+            </Card>
           </div>
         </div>
       )}

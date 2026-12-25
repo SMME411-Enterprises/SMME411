@@ -644,9 +644,9 @@ export function PlatformModulesHub({
         {/* Active Module Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4 pb-4 border-b border-slate-800/80 px-2 pt-2">
           <div className="flex items-center gap-3">
-            <div className="p-3 rounded-2xl bg-slate-900 border border-slate-800 shadow-md">
+            <Card radius="2xl" padding="none" className="p-3 shadow-md">
               {activeModuleMeta.icon}
-            </div>
+            </Card>
             <div>
               <div className="flex items-center gap-2">
                 <span className="text-[10px] font-mono text-blue-400 uppercase tracking-wider font-bold">Active Workspace</span>

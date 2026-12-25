@@ -7,6 +7,7 @@
 import React from 'react';
 import { AlertTriangle, Zap, RefreshCw, Sliders, Info, Activity, Copy } from 'lucide-react';
 import type { InvestorEvidence } from '../../../lib/investor/InvestorCommitments';
+import { Card } from '../../ui/Card';
 
 interface SystemAlert {
   id: string;
@@ -328,19 +329,19 @@ export function OverviewTab({
           </div>
 
           <div className="grid grid-cols-2 md:grid-cols-5 gap-3.5 font-mono text-[9px]">
-            <div className="p-2.5 bg-slate-900 border border-slate-800 rounded-xl flex items-center justify-between">
+            <Card radius="xl" padding="none" className="p-2.5 flex items-center justify-between">
               <span className="text-slate-400">API ROUTING</span>
               <span className="text-emerald-400 font-extrabold flex items-center gap-1">
                 <span className="w-1.5 h-1.5 bg-emerald-400 rounded-full animate-ping"></span> OPERATIONAL
               </span>
-            </div>
-            <div className="p-2.5 bg-slate-900 border border-slate-800 rounded-xl flex items-center justify-between">
+            </Card>
+            <Card radius="xl" padding="none" className="p-2.5 flex items-center justify-between">
               <span className="text-slate-400">PG DATABASE</span>
               <span className="text-emerald-400 font-extrabold flex items-center gap-1">
                 <span className="w-1.5 h-1.5 bg-emerald-400 rounded-full animate-ping"></span> OPERATIONAL
               </span>
-            </div>
-            <div className="p-2.5 bg-slate-900 border border-slate-800 rounded-xl flex items-center justify-between">
+            </Card>
+            <Card radius="xl" padding="none" className="p-2.5 flex items-center justify-between">
               <span className="text-slate-400">WHATSAPP CLOUD</span>
               {whatsappVerifyResults ? (
                 <span className={`font-extrabold uppercase flex items-center gap-1 ${whatsappVerifyResults.status === 'ready' ? 'text-emerald-400' : 'text-amber-500'}`}>
@@ -351,8 +352,8 @@ export function OverviewTab({
                   <span className="w-1.5 h-1.5 bg-indigo-400 rounded-full animate-pulse"></span> PENDING CHECK
                 </span>
               )}
-            </div>
-            <div className="p-2.5 bg-slate-900 border border-slate-800 rounded-xl flex items-center justify-between">
+            </Card>
+            <Card radius="xl" padding="none" className="p-2.5 flex items-center justify-between">
               <span className="text-slate-400">EMAIL AGENT</span>
               {emailVerifyResults ? (
                 <span className={`font-extrabold uppercase flex items-center gap-1 ${emailVerifyResults.testSendSuccess ? 'text-emerald-400' : 'text-rose-400'}`}>
@@ -363,8 +364,8 @@ export function OverviewTab({
                   <span className="w-1.5 h-1.5 bg-indigo-400 rounded-full animate-pulse"></span> PENDING CHECK
                 </span>
               )}
-            </div>
-            <div className="p-2.5 bg-slate-900 border border-slate-800 rounded-xl flex items-center justify-between">
+            </Card>
+            <Card radius="xl" padding="none" className="p-2.5 flex items-center justify-between">
               <span className="text-slate-400">PAYMENTS INTG</span>
               {paymentVerifyResults ? (
                 <span className={`font-extrabold uppercase flex items-center gap-1 ${paymentVerifyResults.paystack?.success ? (paymentVerifyResults.paystack?.simulated ? 'text-amber-400' : 'text-emerald-400') : 'text-rose-400'}`}>
@@ -375,7 +376,7 @@ export function OverviewTab({
                   <span className="w-1.5 h-1.5 bg-indigo-400 rounded-full animate-pulse"></span> PENDING CHECK
                 </span>
               )}
-            </div>
+            </Card>
           </div>
 
           {/* Expandable verification drilldown cards */}
@@ -487,7 +488,7 @@ export function OverviewTab({
       {/* Health status grids (Part 2.1 specifications) */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 font-mono text-xxs">
 
-        <div className="p-4 bg-slate-900 border border-slate-800 rounded-2xl flex flex-col justify-between h-28 relative overflow-hidden">
+        <Card radius="2xl" padding="sm" className="flex flex-col justify-between h-28 relative overflow-hidden">
           <span className="block text-slate-400 font-bold uppercase tracking-wider text-[9px]">API Latency Status</span>
           <div className="my-2">
             <span className="text-lg font-black block text-slate-100">{systemHealth.api.responseTime != null ? `${systemHealth.api.responseTime} ms` : '—'}</span>
@@ -496,9 +497,9 @@ export function OverviewTab({
           <div className="w-full bg-slate-800/60 border border-slate-700 text-slate-400 rounded p-1 text-[8px] text-center font-bold tracking-widest uppercase">
             NOT TRACKED
           </div>
-        </div>
+        </Card>
 
-        <div className="p-4 bg-slate-900 border border-slate-800 rounded-2xl flex flex-col justify-between h-28 relative overflow-hidden">
+        <Card radius="2xl" padding="sm" className="flex flex-col justify-between h-28 relative overflow-hidden">
           <span className="block text-slate-400 font-bold uppercase tracking-wider text-[9px]">PostgreSQL (Client count)</span>
           <div className="my-2">
             <span className="text-lg font-black block text-slate-100">{systemHealth.database.connections != null ? `${systemHealth.database.connections} Active client pools` : '—'}</span>
@@ -507,9 +508,9 @@ export function OverviewTab({
           <div className="w-full bg-slate-800/60 border border-slate-700 text-slate-400 rounded p-1 text-[8px] text-center font-bold tracking-widest uppercase">
             NOT TRACKED
           </div>
-        </div>
+        </Card>
 
-        <div className="p-4 bg-slate-900 border border-slate-800 rounded-2xl flex flex-col justify-between h-28 relative overflow-hidden">
+        <Card radius="2xl" padding="sm" className="flex flex-col justify-between h-28 relative overflow-hidden">
           <span className="block text-slate-400 font-bold uppercase tracking-wider text-[9px]">WhatsApp Gateway Broker</span>
           <div className="my-2">
             <span className="text-lg font-black block text-slate-100">{systemHealth.whatsapp.messagesPerMinute != null ? `${systemHealth.whatsapp.messagesPerMinute} Msg/min inbound` : '—'}</span>
@@ -518,9 +519,9 @@ export function OverviewTab({
           <div className="w-full bg-slate-800/60 border border-slate-700 text-slate-400 rounded p-1 text-[8px] text-center font-bold tracking-widest uppercase">
             NOT TRACKED
           </div>
-        </div>
+        </Card>
 
-        <div className="p-4 bg-slate-900 border border-slate-800 rounded-2xl flex flex-col justify-between h-28 relative overflow-hidden">
+        <Card radius="2xl" padding="sm" className="flex flex-col justify-between h-28 relative overflow-hidden">
           <span className="block text-slate-400 font-bold uppercase tracking-wider text-[9px]">Pending Queue Workloads</span>
           <div className="my-2">
             <span className="text-lg font-black block text-slate-100">{systemHealth.queue.pending != null ? `${systemHealth.queue.pending} Jobs queued` : '—'}</span>
@@ -529,7 +530,7 @@ export function OverviewTab({
           <div className="w-full bg-slate-800/60 border border-slate-700 text-slate-400 rounded p-1 text-[8px] text-center font-bold tracking-widest uppercase">
             NOT TRACKED
           </div>
-        </div>
+        </Card>
 
       </div>
 
@@ -537,7 +538,7 @@ export function OverviewTab({
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
         {/* Quick Actions (Part 2.1 specs) */}
-        <div className="bg-slate-900 border border-slate-800 p-5 rounded-3xl space-y-4">
+        <Card radius="3xl" padding="sm" className="space-y-4">
           <div>
             <h3 className="font-extrabold text-sm text-slate-100 uppercase tracking-tight font-mono flex items-center gap-2">
               <Sliders className="w-4 h-4 text-indigo-400" />
@@ -592,10 +593,10 @@ export function OverviewTab({
               </button>
             </div>
           </div>
-        </div>
+        </Card>
 
         {/* Recent Activity Logs (Part 2.1 specs) */}
-        <div className="bg-slate-900 border border-slate-800 p-5 rounded-3xl space-y-4 font-mono flex flex-col justify-between">
+        <Card radius="3xl" padding="sm" className="space-y-4 font-mono flex flex-col justify-between">
           <div>
             <h3 className="font-extrabold text-sm text-slate-100 uppercase tracking-tight flex items-center gap-2">
               <Activity className="w-4 h-4 text-emerald-400" />
@@ -629,12 +630,12 @@ export function OverviewTab({
             <span>Ecosystem Status Key: Integrity Live</span>
             <span className="text-emerald-400 font-bold">100% ONLINE</span>
           </div>
-        </div>
+        </Card>
 
       </div>
 
       {/* QUICK COMMANDS / REFERENCE INFO */}
-      <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5">
+      <Card radius="3xl" padding="sm">
         <h3 className="font-mono text-xs uppercase tracking-wider font-extrabold text-slate-100 mb-3">
           🛠️ Command Centre Integrations Cheat Sheet
         </h3>
@@ -657,7 +658,7 @@ export function OverviewTab({
             </div>
           </div>
         </div>
-      </div>
+      </Card>
 
     </div>
   );

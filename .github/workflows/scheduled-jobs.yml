@@ -145,6 +145,6 @@ jobs:
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-          APP_BASE_URL: ${{ secrets.APP_BASE_URL }}
+          APP_BASE_URL: ${{ secrets.APP_BASE_URL || 'https://smme411.biz' }}
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: bash backend/cron/activate-cron-jobs.sh ${{ matrix.task }}

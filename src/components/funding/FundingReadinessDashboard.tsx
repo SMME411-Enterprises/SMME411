@@ -279,7 +279,7 @@ export default function FundingReadinessDashboard({ businessInfo, salesList }: F
         <div className="lg:col-span-2 space-y-6">
           
           {/* LEDGER ANALYSIS METRICS */}
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4">
+          <Card radius="2xl" padding="sm" className="shadow-xl space-y-4">
             <div className="border-b border-slate-800 pb-2">
               <h3 className="font-extrabold text-slate-100 text-base">Shop Records & Calculations</h3>
               <p className="text-xxs text-slate-400">Your total profit and profit margins calculated from your sales records</p>
@@ -308,10 +308,10 @@ export default function FundingReadinessDashboard({ businessInfo, salesList }: F
             <p className="text-xxs text-slate-400 leading-relaxed max-w-2xl font-sans pt-1">
               *We calculate profit by looking at how much you paid wholesalers of maize and groceries versus how much you sold them for. Keep a complete list of what you sell weekly to get a high rating score!
             </p>
-          </div>
+          </Card>
 
           {/* CREDIT READINESS COMPLIANCE BENCHMARKS */}
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4">
+          <Card radius="2xl" padding="sm" className="shadow-xl space-y-4">
             <div className="border-b border-slate-800 pb-2">
               <h3 className="font-extrabold text-slate-100 text-base">Credit Underwriting Benchmarks</h3>
               <p className="text-xxs text-slate-400">Institutional indicators required to secure formal credit facilities in South Africa.</p>
@@ -354,7 +354,7 @@ export default function FundingReadinessDashboard({ businessInfo, salesList }: F
                 </span>
               </div>
             </div>
-          </div>
+          </Card>
 
         </div>
 
@@ -362,7 +362,7 @@ export default function FundingReadinessDashboard({ businessInfo, salesList }: F
         <div className="space-y-6">
           
           {/* LOAN CALCULATOR WIDGET */}
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4" id="creditline-calculator-module">
+          <Card radius="2xl" padding="sm" className="shadow-xl space-y-4" id="creditline-calculator-module">
             <div className="flex items-center gap-2 border-b border-slate-800 pb-3">
               <Calculator className="w-5 h-5 text-indigo-400 animate-pulse" />
               <div>
@@ -434,7 +434,7 @@ export default function FundingReadinessDashboard({ businessInfo, salesList }: F
                 Your current pre-vetted score unlocks Tier 3 rates. Establish linked accounts to drop interest rate margins below 7.0%.
               </span>
             </div>
-          </div>
+          </Card>
 
         </div>
 

@@ -939,11 +939,6 @@
     "modal": 0,
     "badge": 3
   },
-  "src/components/funding/funder-hub/ApplicationReviewPanel.tsx": {
-    "card": 6,
-    "modal": 0,
-    "badge": 0
-  },
   "src/components/funding/funder-hub/DashboardTabsBar.tsx": {
     "card": 1,
     "modal": 0,

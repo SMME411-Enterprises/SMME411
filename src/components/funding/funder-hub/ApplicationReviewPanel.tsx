@@ -8,6 +8,7 @@
 import React from 'react';
 import { Activity, Sparkles } from 'lucide-react';
 import { FunderApplication } from '../../../lib/funders/FunderTypes';
+import { Card } from '../../ui/Card';
 import { TRUST_SCORE_BASELINE, formatTrustScore, isFundingReady } from '../../../lib/score/trustScale';
 
 export interface ReviewDecision {
@@ -70,7 +71,7 @@ export function ApplicationReviewPanel({
 
       <form onSubmit={onSubmit} className="grid grid-cols-1 md:grid-cols-3 gap-6 text-xs font-sans">
 
-        <div className="bg-slate-900 border border-slate-800 p-3.5 rounded-xl space-y-3">
+        <Card radius="xl" padding="none" className="p-3.5 space-y-3">
           <h5 className="font-bold text-slate-200 border-b border-slate-800 pb-1 text-center">Locked Telemetry Snapshot</h5>
           {/* This panel is frozen at the moment the trader submitted (ApplicationSnapshot.ts) -- it can drift from the business's current score the longer an application sits in the review queue, with nothing elsewhere in this panel saying so. */}
           <div className="text-center text-[9px] text-slate-500">
@@ -170,9 +171,9 @@ export function ApplicationReviewPanel({
               )}
             </div>
           </div>
-        </div>
+        </Card>
 
-        <div className="bg-slate-900 border border-slate-800 p-3.5 rounded-xl space-y-3">
+        <Card radius="xl" padding="none" className="p-3.5 space-y-3">
           <h5 className="font-bold text-slate-200 border-b border-slate-800 pb-1 text-center font-sans">Verification Matrix Decision</h5>
           <div className="space-y-2">
             <div className="flex justify-around">
@@ -239,9 +240,9 @@ export function ApplicationReviewPanel({
               </div>
             )}
           </div>
-        </div>
+        </Card>
 
-        <div className="bg-slate-900 border border-slate-800 p-3.5 rounded-xl flex flex-col justify-between">
+        <Card radius="xl" padding="none" className="p-3.5 flex flex-col justify-between">
           <div className="space-y-1.5 text-slate-400 leading-snug">
             <div className="flex items-center gap-1 font-bold text-slate-200">
               <Sparkles className="w-3.5 h-3.5 text-blue-400" />
@@ -265,7 +266,7 @@ export function ApplicationReviewPanel({
               Dispatch Decision Now
             </button>
           </div>
-        </div>
+        </Card>
 
       </form>
     </div>

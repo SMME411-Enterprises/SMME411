@@ -76,7 +76,7 @@ export function BusinessHealthCheck({ businessId }: BusinessHealthCheckProps) {
 
   if (!health) {
     return (
-      <div className="text-center py-16 bg-slate-900 border border-slate-800 rounded-3xl p-8" id="health-check-empty">
+      <Card radius="3xl" padding="none" className="text-center py-16 p-8" id="health-check-empty">
         <p className="text-slate-400 text-sm">
           {error || 'Complete your profile to get your health check'}
         </p>
@@ -88,7 +88,7 @@ export function BusinessHealthCheck({ businessId }: BusinessHealthCheckProps) {
             Try again
           </button>
         )}
-      </div>
+      </Card>
     );
   }
 

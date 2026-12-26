@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { directoryTiers } from '@/lib/directory/tiers';
+import { Card } from '@/components/ui/Card';
 import { Shield, Sparkles, Check, ChevronRight, FileText, Upload, CheckCircle2, FileCheck, AlertCircle } from 'lucide-react';
 
 interface DirectoryUpgradeProps {
@@ -306,7 +307,7 @@ export function DirectoryUpgrade({ currentTier = 'free', onUpgrade }: DirectoryU
             <span className="text-[10px] font-mono font-bold uppercase text-slate-400 block">Submitted Applications & Documentation</span>
             <div className="space-y-1.5">
               {submittedDocs.map((doc, idx) => (
-                <div key={idx} className="flex items-center justify-between bg-slate-900 border border-slate-800 px-3 py-2 rounded-xl text-xs font-mono">
+                <Card key={idx} radius="xl" padding="none" className="flex items-center justify-between px-3 py-2 text-xs font-mono">
                   <div className="flex items-center gap-2">
                     <CheckCircle2 className="w-4 h-4 text-emerald-400" />
                     <div>
@@ -315,7 +316,7 @@ export function DirectoryUpgrade({ currentTier = 'free', onUpgrade }: DirectoryU
                     </div>
                   </div>
                   <span className="text-[10px] text-amber-300 bg-amber-950/60 border border-amber-500/40 px-2.5 py-1 rounded-md font-bold uppercase">Under Review</span>
-                </div>
+                </Card>
               ))}
             </div>
           </div>

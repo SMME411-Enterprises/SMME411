@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { complianceAuditReportGenerator } from '../../lib/reports/ComplianceAuditReportGenerator';
 import { AuditBadgeLegend } from '../trust/AuditBadgeLegend';
+import { Card } from '../ui/Card';
 
 export interface AuditItem {
   id?: string;
@@ -206,7 +207,7 @@ export function ComplianceCoveragePanel({
             <span>Audit Report (PDF)</span>
           </button>
 
-          <div className="flex items-center gap-2 bg-slate-900 border border-slate-800 rounded-xl p-2 shrink-0">
+          <Card radius="xl" padding="none" className="flex items-center gap-2 p-2 shrink-0">
             <div className="text-right">
               <span className="block text-[8px] text-slate-500 uppercase tracking-widest">COVERAGE RATE</span>
               <span className="text-sm font-black text-emerald-400">{coverageData.coveragePercentage}%</span>
@@ -214,7 +215,7 @@ export function ComplianceCoveragePanel({
             <div className="h-8 w-8 rounded-full border-2 border-emerald-500/30 flex items-center justify-center bg-emerald-950/40 text-emerald-400 text-[10px] font-bold">
               {coverageData.fulfilledCount}/{coverageData.totalCount}
             </div>
-          </div>
+          </Card>
         </div>
       </div>
 

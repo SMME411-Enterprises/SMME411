@@ -183,7 +183,7 @@ export function WalletDashboard({ triggerNotification, onNavigateToTab }: Wallet
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         
         {/* Refuel Deposit Form */}
-        <div className="bg-slate-900 border border-slate-800 p-5 rounded-3xl space-y-4">
+        <Card radius="3xl" padding="sm" className="space-y-4">
           <div>
             <h3 className="font-extrabold text-sm text-slate-100 uppercase tracking-tight font-mono flex items-center gap-1.5">
               <Plus className="w-4 h-4 text-emerald-400" />
@@ -247,10 +247,10 @@ export function WalletDashboard({ triggerNotification, onNavigateToTab }: Wallet
               When buying wholesale bundles inside the Procurement Engine, the system will debit your available Wallet balance.
             </p>
           </div>
-        </div>
+        </Card>
 
         {/* Physical Cash drawer Reconcilation Auditing (Part 3.2 Specs) */}
-        <div className="bg-slate-900 border border-slate-800 p-5 rounded-3xl space-y-4">
+        <Card radius="3xl" padding="sm" className="space-y-4">
           <div>
             <h3 className="font-extrabold text-sm text-slate-100 uppercase tracking-tight font-mono flex items-center gap-1.5">
               <Sliders className="w-4 h-4 text-violet-400 animate-spin" />
@@ -312,12 +312,12 @@ export function WalletDashboard({ triggerNotification, onNavigateToTab }: Wallet
             </div>
           )}
 
-        </div>
+        </Card>
 
       </div>
 
       {/* TRANSACTIONAL HISTORY AUDIT PANEL */}
-      <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 space-y-4">
+      <Card radius="3xl" padding="sm" className="space-y-4">
         <div className="flex justify-between items-center">
           <h3 className="font-extrabold text-slate-100 text-xs uppercase font-mono tracking-tight">
             Comprehensive Wallet Ledger Audit Feed
@@ -358,7 +358,7 @@ export function WalletDashboard({ triggerNotification, onNavigateToTab }: Wallet
             );
           })}
         </div>
-      </div>
+      </Card>
 
     </div>
   );

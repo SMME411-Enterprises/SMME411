@@ -11,6 +11,7 @@ import {
 import { offlineFirstEngine, SuperAppOffline } from '../../lib/offline-first';
 import { useOfflineQueue } from '../../hooks/useOfflineSync';
 import { GeographicComplianceHeatmap, ZoneComplianceData } from './GeographicComplianceHeatmap';
+import { Card } from '../ui/Card';
 import { ModalShell } from '../ui/ModalShell';
 import { OfflineSyncD3Chart } from './OfflineSyncD3Chart';
 import { SyncQueueReduction30DayChart } from './SyncQueueReduction30DayChart';
@@ -51,7 +52,7 @@ export function PerformanceDashboard({
   };
 
   return (
-    <div className="performance-dashboard bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-6 font-mono text-slate-100 shadow-xl">
+    <Card radius="2xl" padding="sm" className="performance-dashboard space-y-6 font-mono text-slate-100 shadow-xl">
       
       {/* Header & Controls */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800 pb-4">
@@ -202,9 +203,11 @@ export function PerformanceDashboard({
                 return true;
               })
               .map((item) => (
-              <div
+              <Card
                 key={item.id}
-                className="p-3 bg-slate-900 border border-slate-800 hover:border-slate-700 rounded-xl flex items-center justify-between gap-3 transition-colors font-mono text-xs"
+                radius="xl"
+                padding="none"
+                className="p-3 hover:border-slate-700 flex items-center justify-between gap-3 transition-colors font-mono text-xs"
               >
                 <div className="space-y-0.5 min-w-0 flex-1">
                   <div className="flex items-center gap-2">
@@ -247,7 +250,7 @@ export function PerformanceDashboard({
                     <span>Delete</span>
                   </button>
                 </div>
-              </div>
+              </Card>
             ))}
           </div>
         )}
@@ -329,7 +332,7 @@ export function PerformanceDashboard({
         </ModalShell>
       )}
 
-    </div>
+    </Card>
   );
 }
 

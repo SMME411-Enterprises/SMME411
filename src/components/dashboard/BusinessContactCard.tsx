@@ -291,10 +291,10 @@ export default function BusinessContactCard({ businessInfo, triggerNotification 
                 </div>
               </div>
 
-              <div className="bg-slate-900 border border-slate-800 p-2 rounded-xl text-[8.5px] font-sans text-slate-400 leading-relaxed text-center flex items-center gap-1.5 justify-center">
+              <Card radius="xl" padding="none" className="p-2 text-[8.5px] font-sans text-slate-400 leading-relaxed text-center flex items-center gap-1.5 justify-center">
                 <Sparkles className="w-3.5 h-3.5 text-yellow-500 shrink-0" />
                 <span>Figures above are self-reported by the business owner, not independently audited.</span>
-              </div>
+              </Card>
 
               <div className="text-[8px] uppercase tracking-widest font-mono text-slate-600 flex justify-between pt-1 leading-none select-none pointer-events-none">
                 <span>Self-Reported Data</span>

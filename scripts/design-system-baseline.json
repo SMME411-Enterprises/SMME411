@@ -49,11 +49,6 @@
     "modal": 0,
     "badge": 5
   },
-  "src/components/admin/DeadLetterQueuePanel.tsx": {
-    "card": 5,
-    "modal": 0,
-    "badge": 2
-  },
   "src/components/admin/EmailUsageWidget.tsx": {
     "card": 1,
     "modal": 0,
@@ -681,11 +676,6 @@
   },
   "src/components/dashboard/BookkeepingModule.tsx": {
     "card": 1,
-    "modal": 0,
-    "badge": 0
-  },
-  "src/components/dashboard/BusinessContactCard.tsx": {
-    "card": 4,
     "modal": 0,
     "badge": 0
   },

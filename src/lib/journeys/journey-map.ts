@@ -3,15 +3,24 @@
 // NOTE: src/lib/journey/ (singular) is a distinct module -- the
 // Trust-Score-driven progressive-disclosure engine (featureVisibility.ts),
 // not this static per-stage step/screen map.
+//
+// JOURNEYS used to also define 'registering', 'hiring', and 'stock'
+// stages -- all three were dead: getCurrentJourney() below (the only
+// selector, and JourneyNavigation.tsx the only consumer) can only ever
+// return 'verifying' | 'funding' | 'growing' | 'exporting', so those three
+// entries, and their steps/screens, were defined but structurally
+// unreachable. 'registering' specifically can never be selected by
+// design, not by omission -- this widget only renders inside the
+// post-login dashboard (HomeTab.tsx), where a user object already exists,
+// so the pre-auth signup flow it described is never in view. 'hiring' and
+// 'stock' had no selection signal at all (no user field getCurrentJourney
+// could branch on, the way verified/fundingReady/marketplaceActive/
+// exportReady drive the other four) -- scaffolding for features that were
+// never wired up to this widget. Removed rather than wired in: adding a
+// real signal for either is a product decision, not a naming cleanup.
 import { User } from '../../types';
 
 export const JOURNEYS = {
-  'registering': {
-    name: "I'm Registering",
-    steps: ['Create Account', 'Verify Email', 'Set Up Business'],
-    screens: ['/auth/register', '/auth/verify', '/onboarding/business'],
-    next: 'starting',
-  },
   'starting': {
     name: "I'm Starting My Business",
     steps: ['Business Profile', 'Business DNA', 'First Trust Score'],
@@ -23,18 +32,6 @@ export const JOURNEYS = {
     steps: ['Complete Verification', 'Get Certificate', 'Enter Marketplace'],
     screens: ['/verification/status', '/certificates', '/marketplace'],
     next: 'funding',
-  },
-  'hiring': {
-    name: "I'm Hiring",
-    steps: ['Create Job Post', 'Review Applications', 'Onboard Employee'],
-    screens: ['/hiring/post', '/hiring/applications', '/hiring/onboarding'],
-    next: 'growing',
-  },
-  'stock': {
-    name: "I'm Buying Stock",
-    steps: ['Find Suppliers', 'Compare Prices', 'Place Order'],
-    screens: ['/marketplace/suppliers', '/marketplace/compare', '/marketplace/order'],
-    next: 'growing',
   },
   'funding': {
     name: "I'm Applying for Funding",

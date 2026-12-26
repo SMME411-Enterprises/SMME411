@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../lib/AuthContext';
 import { GoogleOAuthButton } from './auth/GoogleOAuthButton';
+import { Card } from './ui/Card';
 
 interface AuthModalProps {
   isOpen: boolean;
@@ -129,8 +130,10 @@ export default function AuthModal({
 
   return (
     <div className="fixed inset-0 z-[160] flex items-center justify-center p-4 sm:p-6 pt-20 pb-10 bg-slate-950/85 backdrop-blur-md animate-fade-in overflow-y-auto" id="auth-modal-screen">
-      <div
-        className="relative w-full max-w-md bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl flex flex-col gap-5 font-sans overflow-y-auto my-auto max-h-[85vh]"
+      <Card
+        radius="3xl"
+        padding="md"
+        className="relative w-full max-w-md shadow-2xl flex flex-col gap-5 font-sans overflow-y-auto my-auto max-h-[85vh]"
         id="auth-modal-card"
       >
         <div className="absolute top-0 right-0 w-32 h-32 bg-blue-500/10 rounded-full blur-2xl -z-10"></div>
@@ -376,7 +379,7 @@ export default function AuthModal({
         </div>
         </>
         )}
-      </div>
+      </Card>
     </div>
   );
 }

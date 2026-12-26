@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { UserPlus, FileSpreadsheet, Crosshair, MapPin, RefreshCw, CheckCircle2, AlertCircle, Phone, Building, User, FileText } from 'lucide-react';
 import { CsvBatchImporter } from '../CsvBatchImporter';
 import { validateSouthAfricanPhone, validateOwnerName, validateBusinessName } from '../../../lib/validation/field-agent-validation';
+import { Card } from '../../ui/Card';
 
 export interface FieldOnboardTabProps {
   onboardMode: 'single' | 'batch_csv';
@@ -105,7 +106,7 @@ export function FieldOnboardTab({
         </div>
 
         {/* Mode Toggle Switcher */}
-        <div className="flex items-center bg-slate-900 border border-slate-800 p-1 rounded-xl font-mono text-xs">
+        <Card radius="xl" padding="none" className="flex items-center p-1 font-mono text-xs">
           <button
             type="button"
             onClick={() => setOnboardMode('single')}
@@ -130,7 +131,7 @@ export function FieldOnboardTab({
             <FileSpreadsheet className="w-3.5 h-3.5" />
             <span>Bulk CSV Batch</span>
           </button>
-        </div>
+        </Card>
       </div>
 
       {/* Live GPS Geo-Tagging Status Bar */}

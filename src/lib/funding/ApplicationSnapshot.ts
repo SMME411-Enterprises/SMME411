@@ -1,15 +1,24 @@
 // src/lib/funding/ApplicationSnapshot.ts
 //
-// NOTE: src/lib/funders/ApplicationProcessor.ts is a second, separate
-// "funding application" model (snake_case DB rows mapped via
-// fromFunderProfileRow, against funder_profiles/funding_applications).
-// That one is the DB-schema-correct path -- it already fixed the
-// camelCase/snake_case PostgREST mismatch this file's shape still has.
-// Treat ApplicationProcessor.ts as canonical for new work until these
-// two are reconciled into one model.
+// NOTE: src/lib/funders/ApplicationProcessor.ts writes the same
+// funding_applications table through a second service. That is by
+// design, not a stray duplicate: this file is the automated, low-touch
+// SEFA micro-grant decisioning channel (self-service business applicant,
+// no funder assigned, server-side auto-decisioning from a locked
+// snapshot); ApplicationProcessor.ts is the manual, human-underwritten
+// institutional-funder channel (admin-gated, a named funder sets its own
+// amount/rate/term). Both converge deliberately on
+// backend/routes/disbursements.js once an application reaches 'approved'.
+// See backend/routes/funding.js's header comment for the full rationale.
+// Logic the two genuinely duplicated -- the pending-status review guard
+// and the real-business-state snapshot derivation -- now lives in
+// applicationStatus.ts and businessSnapshot.ts and is shared by both
+// files; don't reintroduce a second copy of either in this file.
 import { createServerSupabaseClient } from '../supabase/serverClient';
 import { TRUST_SCORE_BASELINE, isFundingReady } from '../score/trustScale';
 import { buildAlternativeCreditFile, type AlternativeCreditFile } from './AlternativeCreditFile';
+import { isApplicationDecisionFinal } from './applicationStatus';
+import { computeBusinessFundingSnapshot } from './businessSnapshot';
 
 const supabase = createServerSupabaseClient();
 
@@ -116,18 +125,10 @@ export class FundingApplicationService {
     // Evaluation relies exclusively on locked snapshot data, not live mutated stats
     const decision = this.evaluateApplication(application.snapshot);
 
-    // Once this application has left 'pending' (an earlier review already
-    // approved/rejected it, or it has since been disbursed), the outcome is
-    // final -- re-running this must never overwrite the DB row again. The
-    // evaluation above is deterministic from the frozen snapshot, so
-    // `decision` is the same result either way; only the write is guarded.
-    // Without this, calling /review a second time on an already-disbursed
-    // application reset its status back to 'approved' (the decision is
-    // still 'approved'), and backend/routes/disbursements.js's generate-
-    // batch only checks for a PENDING second batch, not a prior CONFIRMED
-    // one -- so that reset let an admin generate and confirm a second real
-    // EFT payout for the same loan.
-    if (application.status !== 'pending') {
+    // See applicationStatus.ts: the evaluation above is deterministic from
+    // the frozen snapshot, so `decision` is the same result either way;
+    // only the write below is guarded.
+    if (isApplicationDecisionFinal(application.status)) {
       return decision;
     }
 
@@ -211,38 +212,26 @@ export class FundingApplicationService {
     };
   }
 
-  // Used to read data.registered/data.trustScore/data.bankAccountOpened/
-  // data.permitStatus/data.monthlyRevenue/data.established -- none of
-  // which are real columns on `businesses` (see 001_initial_schema.sql:
-  // the real columns are cipc_active, sars_active, trust_score,
-  // created_at, ...). Every one of those reads was always undefined, so
-  // every application was evaluated against the SAME synthetic fallback
-  // snapshot (trustScore 45, complianceScore 15) regardless of the
-  // business's actual real state. Reading the real columns instead.
+  // Reads the real businesses/bank_accounts/financial_transactions/
+  // trust_score_history columns and hands them to businessSnapshot.ts's
+  // computeBusinessFundingSnapshot() -- see that file for why (this used
+  // to read business.registered/trustScore/bankAccountOpened/etc., none of
+  // which are real columns, and the same derivation is now shared with
+  // AutomatedApplicationProcessor.submitApplication() instead of being
+  // reimplemented there).
   private async getBusinessState(businessId: string) {
-    const empty = {
-      trustScore: TRUST_SCORE_BASELINE,
-      complianceScore: 15,
-      monthlyRevenue: 0,
-      businessAge: 0,
-      registrationStatus: 'unregistered',
-      taxCompliant: false,
-      businessName: 'SMME411 Trader'
-    };
-
     const { data } = await supabase
       .from('businesses')
       .select('*')
       .eq('id', businessId)
       .single();
 
-    if (!data) return empty;
+    if (!data) return computeBusinessFundingSnapshot({ business: null, bankAccounts: [], transactions: [], trustScoreRow: null });
 
     const { data: bankAccounts } = await supabase
       .from('bank_accounts')
       .select('verification_status')
       .eq('business_id', businessId);
-    const hasVerifiedBank = (bankAccounts || []).some((a: any) => a.verification_status === 'verified');
 
     const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
     const { data: transactions } = await supabase
@@ -250,9 +239,6 @@ export class FundingApplicationService {
       .select('amount, transaction_type')
       .eq('business_id', businessId)
       .gte('transaction_date', thirtyDaysAgo);
-    const monthlyRevenue = (transactions || [])
-      .filter((t: any) => t.transaction_type === 'credit' || t.transaction_type === 'deposit')
-      .reduce((sum: number, t: any) => sum + Math.abs(Number(t.amount) || 0), 0);
 
     // businesses.trust_score is a stale snapshot -- written once at
     // onboarding and ad hoc by kazang.js, never by TrustScoreEngine.ts
@@ -271,23 +257,12 @@ export class FundingApplicationService {
       .limit(1)
       .maybeSingle();
 
-    const isReg = !!data.cipc_active;
-    let comp = 15;
-    if (isReg) comp += 35;
-    if (hasVerifiedBank) comp += 25;
-    if (data.id_verified) comp += 25;
-
-    const createdYear = data.created_at ? new Date(data.created_at).getFullYear() : new Date().getFullYear();
-
-    return {
-      trustScore: trustRow?.overall_score ?? TRUST_SCORE_BASELINE,
-      complianceScore: comp,
-      monthlyRevenue,
-      businessAge: Math.max(0, new Date().getFullYear() - createdYear),
-      registrationStatus: isReg ? 'registered' : 'unregistered',
-      taxCompliant: !!data.sars_active,
-      businessName: data.business_name || 'SMME411 Trader'
-    };
+    return computeBusinessFundingSnapshot({
+      business: data,
+      bankAccounts: bankAccounts || [],
+      transactions: transactions || [],
+      trustScoreRow: trustRow
+    });
   }
 }
 

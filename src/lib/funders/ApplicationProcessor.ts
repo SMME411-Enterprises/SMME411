@@ -1,12 +1,25 @@
 // src/lib/funders/ApplicationProcessor.ts
 //
-// NOTE: src/lib/funding/ApplicationSnapshot.ts is a second, separate
-// "funding application" model (camelCase FundingApplication.snapshot
-// shape). This file is the canonical one for new work -- see the note
-// at the top of ApplicationSnapshot.ts.
+// NOTE: src/lib/funding/ApplicationSnapshot.ts writes the same
+// funding_applications table through a second service. That is by
+// design, not a stray duplicate -- this is the manual, human-underwritten
+// institutional-funder channel (admin-gated, a named funder sets its own
+// amount/rate/term); ApplicationSnapshot.ts is the automated, low-touch
+// SEFA micro-grant decisioning channel. See backend/routes/funding.js's
+// header comment for the full rationale. The pending-status review guard
+// the two genuinely duplicated now lives in applicationStatus.ts and is
+// shared by both files.
+//
+// This file used to also expose submitApplication(businessId, funderId,
+// amount) -- a funder originating an application on a business's behalf.
+// Confirmed with the product owner that a funder is never meant to
+// initiate the application process (only review one a business already
+// submitted), so that method was dead/wrong-direction scaffolding and has
+// been removed, along with its only caller (FunderHub.tsx's demo
+// "Seed Demo Pipeline" button, which now only seeds demo businesses, not
+// demo applications).
 import { supabase } from '../db/supabase';
 import { api } from '../api/APIClient';
-import { TRUST_SCORE_BASELINE } from '../score/trustScale';
 import { FunderProfile, FunderApplication, RepaymentScheduleItem } from './FunderTypes';
 
 // The real funder_profiles/funding_applications/funder_transactions tables
@@ -47,20 +60,6 @@ export function fromFunderProfileRow(row: any): FunderProfile {
   };
 }
 
-function toApplicationRow(a: FunderApplication): Record<string, any> {
-  return {
-    id: a.id,
-    business_id: a.businessId,
-    business_name: a.businessName,
-    funder_id: a.funderId,
-    amount: a.amount,
-    term_months: a.termMonths,
-    interest_rate: a.interestRate,
-    status: a.status,
-    business_snapshot: a.businessSnapshot
-  };
-}
-
 export function fromApplicationRow(row: any): FunderApplication {
   return {
     id: row.id,
@@ -97,60 +96,6 @@ class AutomatedApplicationProcessor {
   async saveFunder(profile: FunderProfile): Promise<FunderProfile> {
     await api.post('/funders/profile', profile);
     return profile;
-  }
-
-  async submitApplication(businessId: string, funderId: string, amount: number): Promise<FunderApplication> {
-    // Fetch business snapshot details safely
-    const { data: business } = await supabase.from('businesses').select('*').eq('id', businessId).single();
-    if (!business) {
-      throw new Error(`Cannot submit a funding application: business "${businessId}" was not found.`);
-    }
-    const funder = await this.getFunder(funderId);
-
-    const bName = business.name;
-    const established = Number(business?.established || '2021');
-    const age = new Date().getFullYear() - established;
-    const isReg = business?.registered || false;
-
-    let compScore = 15;
-    if (isReg) compScore += 35;
-    if (business?.bankAccountOpened) compScore += 25;
-    if (business?.permitStatus === 'approved') compScore += 25;
-
-    const snapshot = {
-      trustScore: Number(business?.trustScore || TRUST_SCORE_BASELINE),
-      monthlyRevenue: Number(business?.monthlyRevenue || 15000),
-      businessAge: age,
-      complianceScore: compScore,
-      registrationStatus: isReg ? 'registered' : 'unregistered',
-      coursesFinished: Number(business?.coursesFinished !== undefined ? business.coursesFinished : 0)
-    };
-
-    const term = 12;
-    const rate = funder ? funder.interestRateRange.min : 10;
-
-    const application: FunderApplication = {
-      id: `fapp-${Date.now()}-${Math.floor(Math.random() * 900 + 100)}`,
-      businessId,
-      businessName: bName,
-      funderId,
-      amount,
-      termMonths: term,
-      interestRate: rate,
-      status: 'pending',
-      businessSnapshot: snapshot,
-      createdAt: new Date().toISOString()
-    };
-
-    await supabase.from('funding_applications').insert(toApplicationRow(application));
-
-    // Auto-update metrics for funder
-    if (funder) {
-      funder.applicationsReceived = (funder.applicationsReceived || 0) + 1;
-      await this.saveFunder(funder);
-    }
-
-    return application;
   }
 
   // funding_applications only grants authenticated INSERT to the business

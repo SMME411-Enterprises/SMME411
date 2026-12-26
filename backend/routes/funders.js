@@ -23,6 +23,7 @@ import { supabase } from '../shared.js';
 import { requireAdminRole } from '../middleware/adminAuth.js';
 import { logError } from '../../src/lib/logger.js';
 import { upsertBusinessNode, upsertNode, upsertEdge } from '../lib/business-graph.js';
+import { isApplicationDecisionFinal } from '../../src/lib/funding/applicationStatus.js';
 
 const router = Router();
 
@@ -115,19 +116,15 @@ router.post('/applications/:applicationId/review', async (req, res) => {
       return res.status(404).json({ success: false, error: 'Application not found' });
     }
 
-    // Once this application has left 'pending' (an earlier review already
-    // approved/rejected it, or backend/routes/disbursements.js has since
-    // disbursed it), the outcome is final -- re-running this must never
-    // overwrite the DB row again. Without this guard, calling /review a
+    // See src/lib/funding/applicationStatus.ts: the same guard
+    // reviewApplication() uses for the automated SEFA decisioning flow,
+    // shared here so the two don't drift. Without it, calling /review a
     // second time (or on an already-'disbursed' application) reset its
     // status back to 'approved'/'rejected', re-incremented
     // funder_profiles.applications_approved a second time for the same
     // decision, and re-inserted a duplicate "Funding Approved" business_events
-    // row -- the exact same bug class already fixed, with this same comment,
-    // in src/lib/funding/ApplicationSnapshot.ts's reviewApplication() for
-    // the automated SEFA decisioning flow, but never applied to this
-    // funder-side manual review route.
-    if (appRow.status !== 'pending') {
+    // row.
+    if (isApplicationDecisionFinal(appRow.status)) {
       return res.status(409).json({
         success: false,
         error: `Application is already '${appRow.status}' -- a decision has already been recorded and cannot be re-applied.`,

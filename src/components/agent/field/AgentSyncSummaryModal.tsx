@@ -1,5 +1,6 @@
 import React from 'react';
 import { ShieldCheck, X, CheckCircle2, AlertTriangle, AlertCircle } from 'lucide-react';
+import { Card } from '../../ui/Card';
 
 interface AgentSyncSummaryModalProps {
   isOpen: boolean;
@@ -37,7 +38,7 @@ export function AgentSyncSummaryModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-fade-in font-mono">
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-xl overflow-hidden shadow-2xl relative">
+      <Card radius="2xl" padding="none" className="w-full max-w-xl overflow-hidden shadow-2xl relative">
         
         {/* Modal Header */}
         <div className="px-5 py-4 border-b border-slate-800 bg-slate-950 flex items-center justify-between">
@@ -281,7 +282,7 @@ export function AgentSyncSummaryModal({
             Acknowledge & Close
           </button>
         </div>
-      </div>
+      </Card>
     </div>
   );
 }

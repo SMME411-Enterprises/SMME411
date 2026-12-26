@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { BookkeepingEntry } from '../../types';
 import { DollarSign, Plus, Trash2, ArrowUpDown, TrendingUp, Wallet, ArrowDownRight, Tag, Loader2 } from 'lucide-react';
 import { api, APIError } from '../../lib/api/APIClient';
+import { Card } from '../ui/Card';
 
 interface BookkeepingModuleProps {
   triggerNotification?: (title: string, desc: string, type: 'success' | 'alert' | 'info') => void;
@@ -111,7 +112,7 @@ export default function BookkeepingModule({ triggerNotification }: BookkeepingMo
   const netCashflow = totalIncome - totalExpense;
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-5" id="bookkeeping-full-module">
+    <Card radius="2xl" padding="sm" className="shadow-xl space-y-5" id="bookkeeping-full-module">
 
       {/* HEADER BAR */}
       <div className="flex justify-between items-center border-b border-slate-800 pb-3">
@@ -278,6 +279,6 @@ export default function BookkeepingModule({ triggerNotification }: BookkeepingMo
         </div>
       </div>
 
-    </div>
+    </Card>
   );
 }

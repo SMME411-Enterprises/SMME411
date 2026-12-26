@@ -234,19 +234,19 @@ export function PregeneratedContentHub({ triggerNotification, className = '' }: 
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-                <div className="p-3 bg-slate-900 rounded-xl border border-slate-800 space-y-1">
+                <Card radius="xl" padding="none" className="p-3 space-y-1">
                   <div className="font-mono text-[10px] text-emerald-400 font-bold uppercase flex items-center gap-1">
                     <Send className="w-3 h-3" /> WhatsApp Broadcast Text:
                   </div>
                   <p className="text-slate-300 font-sans whitespace-pre-line">{camp.whatsappBroadcast}</p>
-                </div>
+                </Card>
 
-                <div className="p-3 bg-slate-900 rounded-xl border border-slate-800 space-y-1">
+                <Card radius="xl" padding="none" className="p-3 space-y-1">
                   <div className="font-mono text-[10px] text-purple-400 font-bold uppercase flex items-center gap-1">
                     <Radio className="w-3 h-3" /> Local Community Radio Script:
                   </div>
                   <p className="text-slate-300 font-sans italic">{camp.radioScript}</p>
-                </div>
+                </Card>
               </div>
             </div>
           ))}
@@ -267,9 +267,9 @@ export function PregeneratedContentHub({ triggerNotification, className = '' }: 
 
                 <h4 className="text-sm font-bold text-white mb-2">{wa.title}</h4>
 
-                <div className="p-3 bg-slate-900 rounded-xl border border-slate-800 text-xs text-slate-200 font-sans leading-relaxed whitespace-pre-line">
+                <Card radius="xl" padding="none" className="p-3 text-xs text-slate-200 font-sans leading-relaxed whitespace-pre-line">
                   {wa.messageBody}
-                </div>
+                </Card>
 
                 <div className="mt-2 flex flex-wrap gap-1">
                   {wa.quickReplyOptions.map((opt, oIdx) => (

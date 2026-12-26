@@ -54,11 +54,21 @@ FROM node:22-slim AS runtime
 WORKDIR /app
 ENV NODE_ENV=production
 
+# `WORKDIR /app` above creates /app as root before anything is copied
+# into it, and `COPY --chown` only chowns the files/dirs it copies, not
+# the pre-existing destination directory -- so without this, /app itself
+# stays root:root (mode 755) and the unprivileged `node` user below can
+# read everything but can't create new files directly under /app. That
+# broke backend/routes/core-legacy.js's runtime
+# `fs.writeFileSync(path.resolve(process.cwd(), '.env.local'), ...)`
+# with EACCES whenever that write path is actually reached (it's gated
+# behind ALLOW_ADMIN_ENV_WRITES in production, so this didn't surface by
+# default, but the intent below -- `node` owning what it needs to read
+# and write -- wasn't actually achieved for /app itself).
+RUN chown node:node /app
+
 # --chown so the unprivileged `node` user (built into node:22-slim, uid
-# 1000) owns everything it needs to read, and /app itself so
-# backend/routes/core-legacy.js's runtime `fs.writeFileSync(.env.local)`
-# can still create that file -- without this, switching off root below
-# would break that write with EACCES.
+# 1000) owns everything it needs to read.
 COPY --from=build --chown=node:node /app/node_modules ./node_modules
 COPY --from=build --chown=node:node /app/dist ./dist
 COPY --from=build --chown=node:node /app/scripts/node-ws-polyfill.mjs ./scripts/node-ws-polyfill.mjs

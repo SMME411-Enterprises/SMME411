@@ -17,6 +17,7 @@ import {
   AlertTriangle
 } from 'lucide-react';
 import { UnitEconomicsCalculator } from '../../lib/investor/UnitEconomics';
+import { Card } from '../ui/Card';
 
 interface CohortData {
   cohort: string;
@@ -118,7 +119,7 @@ export function CohortMetrics() {
           </h2>
           <p className="text-xxs text-slate-400 mt-0.5">Auditable cohort mechanics, unit economics underwritings, and marketplace data moats</p>
         </div>
-        <div className="flex bg-slate-900 p-1 rounded-xl border border-slate-800 text-xxs font-mono">
+        <Card radius="xl" padding="none" className="flex p-1 text-xxs font-mono">
           <button 
             onClick={() => setSelectedMetric('retention')}
             className={`px-3.5 py-1.5 rounded-lg transition-all font-black uppercase ${
@@ -139,7 +140,7 @@ export function CohortMetrics() {
           >
             Score Improvement
           </button>
-        </div>
+        </Card>
       </div>
 
       {isCohortDataIllustrative && (

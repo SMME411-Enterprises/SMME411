@@ -2,6 +2,7 @@
 import React, { useState, useMemo } from 'react';
 import { PredictionChart, ScenarioButton, ScenarioPlanner } from '@/components/command-centre/PredictionChart';
 import { api } from '@/lib/api/APIClient';
+import { Card } from '@/components/ui/Card';
 import type { TaskItem } from '@/components/command-centre/TaskList';
 import {
   Sparkles, 
@@ -172,7 +173,7 @@ export function AIPredictionsTab({ project, onTriggerNotification, setTasks }: A
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-900 p-5 rounded-2xl border border-slate-800 shadow-xs">
+      <Card radius="2xl" padding="sm" className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
         <div>
           <div className="flex items-center gap-2">
             <span className="text-xl">🔮</span>
@@ -210,10 +211,10 @@ export function AIPredictionsTab({ project, onTriggerNotification, setTasks }: A
             color="red"
           />
         </div>
-      </div>
+      </Card>
 
       {/* Interactive Sensitivity Controls */}
-      <div className="bg-slate-900 p-5 rounded-2xl border border-slate-800 shadow-xs">
+      <Card radius="2xl" padding="sm" className="shadow-xs">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2 text-sm font-bold text-slate-100">
             <Sliders className="w-4 h-4 text-indigo-500" />
@@ -275,7 +276,7 @@ export function AIPredictionsTab({ project, onTriggerNotification, setTasks }: A
             <span className="text-[10px] text-slate-500 block">Informal logistics delivery cost pressure</span>
           </div>
         </div>
-      </div>
+      </Card>
 
       {/* Prediction Charts */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">

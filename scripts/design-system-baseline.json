@@ -504,11 +504,6 @@
     "modal": 0,
     "badge": 0
   },
-  "src/components/command-centre/tabs/AIPredictionsTab.tsx": {
-    "card": 3,
-    "modal": 0,
-    "badge": 0
-  },
   "src/components/command-centre/tabs/BusinessAdvisorTab.tsx": {
     "card": 1,
     "modal": 0,

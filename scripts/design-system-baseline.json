@@ -265,7 +265,7 @@
     "badge": 0
   },
   "src/components/agent/field/AgentSyncSummaryModal.tsx": {
-    "card": 2,
+    "card": 0,
     "modal": 1,
     "badge": 1
   },

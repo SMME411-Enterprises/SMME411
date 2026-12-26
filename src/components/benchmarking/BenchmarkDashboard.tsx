@@ -299,7 +299,7 @@ export function BenchmarkDashboard({ businessId }: { businessId: string }) {
             </div>
           </div>
 
-          <div className="md:col-span-2 bg-slate-900 p-4 rounded-xl border border-slate-800 flex flex-col justify-between space-y-4">
+          <Card radius="xl" padding="sm" className="md:col-span-2 flex flex-col justify-between space-y-4">
             <div className="space-y-2">
               <span className="text-[9px] uppercase font-black text-slate-500 block tracking-widest">
                 Actionable Insights
@@ -333,7 +333,7 @@ export function BenchmarkDashboard({ businessId }: { businessId: string }) {
             >
               See how to improve <ChevronRight className="w-3.5 h-3.5" />
             </button>
-          </div>
+          </Card>
         </div>
       )}
 

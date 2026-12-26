@@ -120,7 +120,7 @@ export function TrustStackDashboard() {
     <div className="space-y-6" id="trust-stack-dashboard-node">
       {/* Upper overview widgets */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="bg-slate-900 border border-slate-800 p-5 rounded-2xl flex items-center gap-4">
+        <Card radius="2xl" padding="none" className="p-5 flex items-center gap-4">
           <div className="p-3 bg-indigo-500/10 text-indigo-400 rounded-xl">
             <Activity className="w-6 h-6" />
           </div>
@@ -128,9 +128,9 @@ export function TrustStackDashboard() {
             <div className="text-[10px] font-mono text-slate-400 uppercase tracking-wider">Verified Stack Engines</div>
             <div className="text-xl font-bold text-slate-100">4 Dimensional Matrix</div>
           </div>
-        </div>
+        </Card>
 
-        <div className="bg-slate-900 border border-slate-800 p-5 rounded-2xl flex items-center gap-4">
+        <Card radius="2xl" padding="none" className="p-5 flex items-center gap-4">
           <div className="p-3 bg-emerald-500/10 text-emerald-400 rounded-xl">
             <TrendingUp className="w-6 h-6" />
           </div>
@@ -138,9 +138,9 @@ export function TrustStackDashboard() {
             <div className="text-[10px] font-mono text-slate-400 uppercase tracking-wider">Compliance Multipliers</div>
             <div className="text-xl font-bold text-slate-100">Up to +100 Score Pts</div>
           </div>
-        </div>
+        </Card>
 
-        <div className="bg-slate-900 border border-slate-800 p-5 rounded-2xl flex items-center gap-4">
+        <Card radius="2xl" padding="none" className="p-5 flex items-center gap-4">
           <div className="p-3 bg-amber-500/10 text-amber-400 rounded-xl">
             <UserCheck className="w-6 h-6" />
           </div>
@@ -148,7 +148,7 @@ export function TrustStackDashboard() {
             <div className="text-[10px] font-mono text-slate-400 uppercase tracking-wider">Simulated Registrations</div>
             <div className="text-xl font-bold text-slate-100">{businesses.length} SMMEs Vetted</div>
           </div>
-        </div>
+        </Card>
       </div>
 
       {notification && (
@@ -236,16 +236,16 @@ export function TrustStackDashboard() {
                 </div>
                 
                 <div className="flex items-center gap-4">
-                  <div className="text-center bg-slate-900 border border-slate-800 px-4 py-2 rounded-xl">
+                  <Card radius="xl" padding="none" className="text-center px-4 py-2">
                     <div className="text-[8px] font-mono text-slate-500 uppercase">Current Score</div>
                     <div className="text-lg font-bold text-slate-100 font-mono">{selectedBusiness.trustScore || selectedBusiness.trust_score || TRUST_SCORE_BASELINE} PTS</div>
-                  </div>
-                  <div className="text-center bg-slate-900 border border-slate-800 px-4 py-2 rounded-xl">
+                  </Card>
+                  <Card radius="xl" padding="none" className="text-center px-4 py-2">
                     <div className="text-[8px] font-mono text-slate-500 uppercase">Active Credentials</div>
                     <div className="text-lg font-bold text-emerald-400 font-mono">
                       {verifiedStack.filter(v => v.status === 'verified').length} / 6
                     </div>
-                  </div>
+                  </Card>
                 </div>
               </div>
 

@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { ShoppingBag, Plus, Users, ShieldCheck, CheckCircle, AlertTriangle } from 'lucide-react';
 import { ModalShell } from '../ui/ModalShell';
+import { Card } from '../ui/Card';
 import { BusinessInfo } from '../../types';
 import { stokvelNetwork, StokvelPool } from '../../lib/network/stokvels';
 
@@ -164,7 +165,7 @@ export function StokvelsTab({ businessInfo, triggerNotification }: StokvelsTabPr
                       <span className="text-xs text-slate-400 font-mono block mt-1">{pool.region}</span>
                     </div>
 
-                    <div className="space-y-1.5 p-3 rounded-xl bg-slate-900 border border-slate-800 text-xs font-mono">
+                    <Card radius="xl" padding="none" className="space-y-1.5 p-3 text-xs font-mono">
                       <div className="flex justify-between">
                         <span className="text-slate-400">Captain's Savings Estimate:</span>
                         {pool.savingsEstimate ? (
@@ -181,7 +182,7 @@ export function StokvelsTab({ businessInfo, triggerNotification }: StokvelsTabPr
                         <span className="text-slate-400">Next Order Cutoff:</span>
                         <span className="text-amber-400">{pool.nextOrderDate || 'Not scheduled'}</span>
                       </div>
-                    </div>
+                    </Card>
                   </div>
 
                   <div className="pt-2 border-t border-slate-900 flex items-center justify-between gap-2">

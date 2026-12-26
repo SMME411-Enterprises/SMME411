@@ -9,6 +9,7 @@
 // state stay in the parent -- pure presentation here.
 import React, { Suspense, lazy } from 'react';
 import { Shield, Loader2, XCircle, CheckCircle } from 'lucide-react';
+import { Card } from '../../ui/Card';
 
 const QRScanner = lazy(() => import('../QRScanner'));
 
@@ -131,7 +132,7 @@ export function SearchPanel({
   };
 
   return (
-    <div className="verify-search bg-slate-900 border border-slate-800 p-5 rounded-3xl space-y-6" id="verify-search-panel">
+    <Card radius="3xl" padding="none" className="verify-search p-5 space-y-6" id="verify-search-panel">
       <div className="search-tabs flex border-b border-slate-800 font-mono text-xxs uppercase tracking-wider overflow-x-auto" id="search-tabs-triggers">
         <button
           id="tab-btn-cert-id"
@@ -270,10 +271,10 @@ export function SearchPanel({
           </div>
         ) : searchType === 'qr' ? (
           <Suspense fallback={
-            <div className="p-8 text-center space-y-3 bg-slate-900 border border-slate-800 rounded-2xl">
+            <Card radius="2xl" padding="lg" className="text-center space-y-3">
               <Loader2 size={24} className="animate-spin text-indigo-400 mx-auto" />
               <p className="text-xs font-mono text-slate-400 uppercase tracking-wider">Initializing Camera & QR Decoder...</p>
-            </div>
+            </Card>
           }>
             <QRScanner
               onScanSuccess={handleScanSuccess}
@@ -350,6 +351,6 @@ export function SearchPanel({
           </div>
         )}
       </div>
-    </div>
+    </Card>
   );
 }

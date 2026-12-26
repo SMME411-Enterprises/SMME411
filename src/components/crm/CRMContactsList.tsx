@@ -20,6 +20,7 @@ import {
   Sparkles
 } from 'lucide-react';
 import { CRMContact, ContactStage, ContactType } from '../../types/crm';
+import { Card } from '../ui/Card';
 
 interface CRMContactsListProps {
   contacts: CRMContact[];
@@ -151,7 +152,7 @@ export function CRMContactsList({
       {/* Contacts List Grid */}
       <div className="space-y-2.5">
         {filteredContacts.length === 0 ? (
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-12 text-center space-y-3">
+          <Card radius="2xl" padding="none" className="p-12 text-center space-y-3">
             <UserCheck className="w-10 h-10 text-slate-600 mx-auto" />
             <h3 className="text-base font-bold text-slate-100">No matching contacts found</h3>
             <p className="text-xs text-slate-400 max-w-sm mx-auto">
@@ -163,7 +164,7 @@ export function CRMContactsList({
             >
               + Create First Contact
             </button>
-          </div>
+          </Card>
         ) : (
           filteredContacts.map(contact => (
             <div

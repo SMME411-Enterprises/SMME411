@@ -242,25 +242,16 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
       }
     }
 
-    // Automatically trigger application simulations linked to these businesses to seed the pipeline
-    const seedFunderId = activeFunder?.id || 'simulated-funder-id';
-    const sampleApps = [
-      { id: 'b-khayelitsha-coop', amt: 125000 },
-      { id: 'b-alex-tuckshop', amt: 45000 },
-      { id: 'b-umla-shisa', amt: 18000 }
-    ];
-
-    try {
-      for (const sa of sampleApps) {
-        await automatedApplicationProcessor.submitApplication(sa.id, seedFunderId, sa.amt);
-      }
-      if (onTriggerNotification) {
-        onTriggerNotification('Township SMME funding pipeline refreshed with pre-vetted credit requests.', 'success');
-      }
-    } catch (err: any) {
-      if (onTriggerNotification) {
-        onTriggerNotification(`Failed to seed demo applications: ${err?.message || 'unknown error'}`, 'error');
-      }
+    // Demo applications used to be seeded here too, via
+    // automatedApplicationProcessor.submitApplication() -- removed along
+    // with that method: a funder is never meant to originate an
+    // application on a business's behalf, only review one a business
+    // already submitted (src/lib/funders/ApplicationProcessor.ts). This
+    // seeds demo businesses for the pipeline to show against; seeding demo
+    // applications for them would require going through the real
+    // business-side flow (src/lib/funding/ApplicationSnapshot.ts) instead.
+    if (onTriggerNotification) {
+      onTriggerNotification('Demo businesses seeded. Demo applications are no longer seeded here -- a funder does not originate applications.', 'success');
     }
     loadDatabase();
   };

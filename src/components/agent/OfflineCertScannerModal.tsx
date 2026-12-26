@@ -20,6 +20,7 @@ import {
 import { OfflineQRVerifier, OfflineVerificationResult } from '../../lib/security/OfflineQRVerifier';
 import { hapticScanSuccess, hapticQuickTick, hapticWarning } from '../../lib/qr/haptic';
 import { ModalShell } from '../ui/ModalShell';
+import { Card } from '../ui/Card';
 
 interface OfflineCertScannerModalProps {
   isOpen: boolean;
@@ -321,28 +322,28 @@ export function OfflineCertScannerModal({ isOpen, onClose, onTriggerNotification
 
               {result.certificateId && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-slate-800 text-[11px]">
-                  <div className="bg-slate-900 p-2.5 rounded-xl border border-slate-800">
+                  <Card radius="xl" padding="none" className="p-2.5">
                     <span className="text-[10px] text-slate-400 flex items-center gap-1"><Building2 className="w-3 h-3" /> Business ID</span>
                     <span className="font-bold text-slate-200 block mt-0.5 truncate">{result.businessId}</span>
-                  </div>
-                  <div className="bg-slate-900 p-2.5 rounded-xl border border-slate-800">
+                  </Card>
+                  <Card radius="xl" padding="none" className="p-2.5">
                     <span className="text-[10px] text-slate-400">Certification Level</span>
                     <span className="font-bold text-slate-200 block mt-0.5 uppercase">{result.level}</span>
-                  </div>
-                  <div className="bg-slate-900 p-2.5 rounded-xl border border-slate-800">
+                  </Card>
+                  <Card radius="xl" padding="none" className="p-2.5">
                     <span className="text-[10px] text-slate-400 flex items-center gap-1"><Calendar className="w-3 h-3" /> Expires</span>
                     <span className={`font-bold block mt-0.5 ${result.isExpired ? 'text-rose-400' : 'text-slate-200'}`}>
                       {result.expiresAt ? new Date(result.expiresAt).toLocaleDateString() : 'Unknown'}
                       {result.isExpired ? ' (Expired)' : ''}
                     </span>
-                  </div>
-                  <div className="bg-slate-900 p-2.5 rounded-xl border border-slate-800">
+                  </Card>
+                  <Card radius="xl" padding="none" className="p-2.5">
                     <span className="text-[10px] text-slate-400 flex items-center gap-1"><KeyRound className="w-3 h-3" /> Signature</span>
                     <span className={`font-bold flex items-center gap-1 mt-0.5 ${result.tamperCheckPassed ? 'text-emerald-400' : 'text-rose-400'}`}>
                       {result.tamperCheckPassed ? <ShieldCheck className="w-3.5 h-3.5" /> : <AlertTriangle className="w-3.5 h-3.5" />}
                       {result.tamperCheckPassed ? `Valid (${result.signatureAlgorithm})` : 'Invalid / Tampered'}
                     </span>
-                  </div>
+                  </Card>
                 </div>
               )}
 

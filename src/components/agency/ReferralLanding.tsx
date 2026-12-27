@@ -19,6 +19,7 @@ import { agencyDistributionNetwork } from '../../lib/partners/AgencyDistribution
 import { useAuth } from '../../lib/AuthContext';
 import AuthModal from '../AuthModal';
 import { REFERRAL_PARTNER_STORAGE_KEY } from './referral-storage';
+import { Card } from '../ui/Card';
 
 interface PublicPartnerInfo {
   id: string;
@@ -80,7 +81,7 @@ export default function ReferralLanding() {
 
   return (
     <div className="min-h-screen bg-slate-950 flex items-center justify-center p-6">
-      <div className="max-w-md w-full bg-slate-900 border border-slate-800 rounded-3xl p-8 space-y-6 text-center">
+      <Card radius="3xl" padding="lg" className="max-w-md w-full space-y-6 text-center">
         <div className="w-14 h-14 mx-auto rounded-2xl bg-indigo-900/40 border border-indigo-700/40 flex items-center justify-center">
           <Handshake className="w-7 h-7 text-indigo-300" />
         </div>
@@ -163,7 +164,7 @@ export default function ReferralLanding() {
             </Link>
           </>
         )}
-      </div>
+      </Card>
 
       <AuthModal
         isOpen={authModalOpen}

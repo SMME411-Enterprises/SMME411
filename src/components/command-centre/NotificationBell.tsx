@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Bell, CheckCircle2, AlertCircle, Clock } from 'lucide-react';
+import { Card } from '../ui/Card';
 
 // This used to seed 3 hardcoded mock items ("CIPC Verification Complete",
 // "Make.com Webhook trigger fired", "Cash Flow Warning (>85% capacity)")
@@ -30,7 +31,7 @@ export function NotificationBell() {
       {isOpen && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setIsOpen(false)} />
-          <div className="absolute right-0 mt-2 w-80 bg-slate-900 rounded-xl shadow-2xl border border-slate-800 py-2 z-50 animate-in fade-in slide-in-from-top-2">
+          <Card radius="xl" padding="none" className="absolute right-0 mt-2 w-80 shadow-2xl py-2 z-50 animate-in fade-in slide-in-from-top-2">
             <div className="flex items-center justify-between px-4 py-2 border-b border-slate-800">
               <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Live Alerts</span>
               {unreadCount > 0 && (
@@ -71,7 +72,7 @@ export function NotificationBell() {
                 ))
               )}
             </div>
-          </div>
+          </Card>
         </>
       )}
     </div>

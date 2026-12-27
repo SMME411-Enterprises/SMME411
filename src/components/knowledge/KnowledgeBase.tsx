@@ -1,5 +1,6 @@
 // src/components/knowledge/KnowledgeBase.tsx
 import React, { useState, useMemo } from 'react';
+import { Card } from '../ui/Card';
 import { 
   BookOpen, 
   Search, 
@@ -277,7 +278,7 @@ export function KnowledgeBase({ onAskAI, onNavigateToTab }: KnowledgeBaseProps) 
   ];
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-8 space-y-6 text-xs shadow-2xl relative overflow-hidden">
+    <Card radius="2xl" padding="none" className="p-5 sm:p-8 space-y-6 text-xs shadow-2xl relative">
       <div className="absolute top-0 right-0 w-80 h-80 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none" />
 
       {/* Header Banner */}
@@ -503,7 +504,7 @@ export function KnowledgeBase({ onAskAI, onNavigateToTab }: KnowledgeBaseProps) 
           </div>
         </div>
       )}
-    </div>
+    </Card>
   );
 }
 

@@ -1,5 +1,6 @@
 // src/components/admin/ActiveAgentsDashboard.tsx
 import React from 'react';
+import { Card } from '../ui/Card';
 import { Zap, Pause, Play, Terminal, Settings } from 'lucide-react';
 import { CloudAgent } from '../../lib/deployment/DeploymentEngine';
 
@@ -41,7 +42,7 @@ export function ActiveAgentsDashboard({
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {agents.map(agent => (
-          <div key={agent.id} className="bg-slate-900 border border-slate-800 p-5 rounded-3xl space-y-4 font-mono text-xxs relative">
+          <Card key={agent.id} radius="3xl" padding="none" className="p-5 space-y-4 font-mono text-xxs relative">
             
             {/* Agent Header */}
             <div className="flex justify-between items-start">
@@ -128,7 +129,7 @@ export function ActiveAgentsDashboard({
               </button>
             </div>
 
-          </div>
+          </Card>
         ))}
       </div>
 

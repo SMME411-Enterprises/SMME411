@@ -1,6 +1,7 @@
 import React from 'react';
 import { AlertTriangle } from 'lucide-react';
 import { MarketRadar } from '@/components/command-centre/MarketRadar';
+import { Card } from '@/components/ui/Card';
 import { CompetitorAnalysis } from '@/components/command-centre/CompetitorAnalysis';
 import { SWOTAnalysis } from '@/components/command-centre/SWOTAnalysis';
 import { IndustryInsights } from '@/components/command-centre/IndustryInsights';
@@ -53,21 +54,21 @@ export function IndustryAnalyticsTab({ project }: { project: string }) {
 
       {/* Market Overview */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-slate-900 rounded-xl border border-slate-800 shadow-sm p-5">
+        <Card radius="xl" padding="none" className="shadow-sm p-5">
           <div className="text-xs text-slate-400 font-semibold uppercase tracking-wider">Market Size</div>
           <div className="text-2xl font-black text-slate-100 mt-1">{marketData.size}</div>
           <div className="text-xs font-semibold text-emerald-400 light:text-emerald-600 mt-1">↑ 12.5% YoY Growth</div>
-        </div>
-        <div className="bg-slate-900 rounded-xl border border-slate-800 shadow-sm p-5">
+        </Card>
+        <Card radius="xl" padding="none" className="shadow-sm p-5">
           <div className="text-xs text-slate-400 font-semibold uppercase tracking-wider">SMME411 Market Share</div>
           <div className="text-2xl font-black text-slate-100 mt-1">8%</div>
           <div className="text-xs font-semibold text-blue-400 light:text-blue-600 mt-1">↑ Growing rapidly in Gauteng & KZN</div>
-        </div>
-        <div className="bg-slate-900 rounded-xl border border-slate-800 shadow-sm p-5">
+        </Card>
+        <Card radius="xl" padding="none" className="shadow-sm p-5">
           <div className="text-xs text-slate-400 font-semibold uppercase tracking-wider">Fintech Adoption Rate</div>
           <div className="text-2xl font-black text-slate-100 mt-1">14.8%</div>
           <div className="text-xs font-semibold text-emerald-400 light:text-emerald-600 mt-1">Above national sector average</div>
-        </div>
+        </Card>
       </div>
 
       {/* Analytics Grid */}

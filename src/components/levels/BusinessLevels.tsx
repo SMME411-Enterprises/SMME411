@@ -1,5 +1,6 @@
 // src/components/levels/BusinessLevels.tsx
 import React, { useState } from 'react';
+import { Card } from '../ui/Card';
 import { 
   Award, 
   CheckCircle2, 
@@ -88,7 +89,7 @@ export function BusinessLevelDisplay({ currentLevel = 3 }: BusinessLevelDisplayP
   const [activeTab, setActiveTab] = useState<number>(currentLevel);
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl max-w-4xl mx-auto" id="business-levels-container">
+    <Card radius="3xl" padding="none" id="business-levels-container" className="p-6 sm:p-8 shadow-2xl max-w-4xl mx-auto">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800 pb-6 mb-6">
         <div>
           <div className="flex items-center gap-1.5 text-indigo-400 font-mono text-xxs font-black uppercase tracking-wider">
@@ -251,6 +252,6 @@ export function BusinessLevelDisplay({ currentLevel = 3 }: BusinessLevelDisplayP
           })()}
         </div>
       </div>
-    </div>
+    </Card>
   );
 }

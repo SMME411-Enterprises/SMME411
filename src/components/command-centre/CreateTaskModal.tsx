@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { X, Plus, Calendar, User, Tag, Flag } from 'lucide-react';
+import { Card } from '../ui/Card';
 
 export interface CreateTaskModalProps {
   onClose: () => void;
@@ -40,7 +41,7 @@ export function CreateTaskModal({ onClose, onCreate }: CreateTaskModalProps) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm animate-in fade-in duration-150">
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-lg w-full p-6 shadow-2xl relative">
+      <Card radius="2xl" padding="none" className="max-w-lg w-full p-6 shadow-2xl relative">
         <div className="flex items-center justify-between pb-4 border-b border-slate-800">
           <div>
             <h3 className="font-bold text-lg text-slate-100">Create Command Task</h3>
@@ -154,7 +155,7 @@ export function CreateTaskModal({ onClose, onCreate }: CreateTaskModalProps) {
             </button>
           </div>
         </form>
-      </div>
+      </Card>
     </div>
   );
 }

@@ -1,6 +1,7 @@
 // src/components/dashboard/widgets/ComplianceWidget.tsx
 import React from 'react';
 import { ClipboardCheck, Building2, FileCheck } from 'lucide-react';
+import { Card } from '../../ui/Card';
 import { BusinessInfo } from '../../../types';
 import { ComplianceStatusBadge } from '../../compliance/ComplianceStatusBadge';
 import { StatusBadge } from '../../ui/StatusBadge';
@@ -19,7 +20,7 @@ export function ComplianceWidget({ businessInfo, onAction }: WidgetProps) {
   const isSarsActive = checkSarsActive(businessInfo);
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-lg h-full flex flex-col justify-between font-sans">
+    <Card radius="xl" padding="none" className="p-5 shadow-lg h-full flex flex-col justify-between font-sans">
       <div>
         <div className="flex items-center justify-between mb-3">
           <span className="text-[10px] font-mono text-indigo-400 uppercase tracking-widest font-bold">Compliance Status</span>
@@ -81,7 +82,7 @@ export function ComplianceWidget({ businessInfo, onAction }: WidgetProps) {
           </button>
         )}
       </div>
-    </div>
+    </Card>
   );
 }
 

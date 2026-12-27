@@ -13,6 +13,7 @@ import {
   RefreshCw, AlertTriangle, Clock
 } from 'lucide-react';
 import { api, APIError } from '@/lib/api/APIClient';
+import { Card } from '@/components/ui/Card';
 
 interface AdvisorReport {
   report_type: string;
@@ -99,7 +100,7 @@ function ReportCard({
   const Icon = meta.icon;
 
   return (
-    <div className="bg-slate-900 rounded-2xl border border-slate-800 shadow-sm overflow-hidden">
+    <Card radius="2xl" padding="none" className="shadow-sm overflow-hidden">
       <div className="flex items-start justify-between gap-3 p-5 border-b border-slate-800">
         <div className="flex items-start gap-3">
           <div className={`p-2 rounded-xl border shrink-0 ${meta.iconWrapClass}`}>
@@ -145,7 +146,7 @@ function ReportCard({
           </div>
         )}
       </div>
-    </div>
+    </Card>
   );
 }
 

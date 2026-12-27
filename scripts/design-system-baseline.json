@@ -494,11 +494,6 @@
     "modal": 0,
     "badge": 0
   },
-  "src/components/command-centre/tabs/BusinessAdvisorTab.tsx": {
-    "card": 1,
-    "modal": 0,
-    "badge": 0
-  },
   "src/components/command-centre/tabs/IndustryAnalyticsTab.tsx": {
     "card": 10,
     "modal": 0,

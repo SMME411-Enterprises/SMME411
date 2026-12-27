@@ -6,6 +6,7 @@
 import React from 'react';
 import { Sparkles, Mail, MessageSquare, FileText } from 'lucide-react';
 import { StatusBadge } from '../../ui/StatusBadge';
+import { Card } from '../../ui/Card';
 
 interface AgentsTabProps {
   activeAgentId: string;
@@ -159,7 +160,7 @@ export function AgentsTab({ activeAgentId, setActiveAgentId }: AgentsTabProps) {
                 <p className="font-medium text-slate-400">Translates informal purchasing power of thousands of aligned spaza shops into hard commitments that force wholesale producers (Komani FMCG, Mzansi Foods Group) to grant direct bulk supply channels.</p>
               </div>
 
-              <div className="bg-slate-900 p-4 rounded-xl border border-slate-800 space-y-3 font-serif">
+              <Card radius="xl" padding="sm" className="space-y-3 font-serif">
                 <h5 className="font-mono text-[9px] font-black tracking-widest text-slate-500 uppercase">// PITCH TEMPLATE SAMPLE (B2B CEO LETTER)</h5>
                 <p className="font-sans text-xs text-slate-300 leading-relaxed font-semibold">
                   Subject: Unlocking R 4.2M Unmapped Soweto Cash Volumes with SMME411
@@ -170,7 +171,7 @@ export function AgentsTab({ activeAgentId, setActiveAgentId }: AgentsTabProps) {
                   Right now, 150 spaza operators within a 5km cluster inside Soweto coordinate buying pools monthly. In last 30 days we logged R 500k in consolidated maize demand. <br/><br/>
                   We propose establishing direct depot-clearance routes with your sales head, bypassing traditional wholesalers...
                 </p>
-              </div>
+              </Card>
             </div>
           </div>
         )}
@@ -234,7 +235,7 @@ export function AgentsTab({ activeAgentId, setActiveAgentId }: AgentsTabProps) {
             <div className="space-y-3.5 text-xs text-slate-300">
               <p>Synthesizes real-time metrics logs (MAU growth, GMV transacted, collective user savings, loan defaults) to output a detailed investor-relations memo. Emailed on the first day of every month at 9:00 AM SAST.</p>
 
-              <div className="bg-slate-900 p-4 rounded-xl border border-slate-800 font-mono text-xxs leading-normal text-slate-300 space-y-2">
+              <Card radius="xl" padding="sm" className="font-mono text-xxs leading-normal text-slate-300 space-y-2">
                 <span className="text-amber-300 font-bold block"># SMME411 - Monthly Investor Update</span>
                 <p className="text-white font-extrabold font-sans">Headline: Soweto active buy-pools grow 47% MoM, logging R 2.4M transacted value.</p>
                 <p className="pt-2 text-slate-500">// Auto-generated Supabase Metrics Table:</p>
@@ -244,7 +245,7 @@ export function AgentsTab({ activeAgentId, setActiveAgentId }: AgentsTabProps) {
                   | Order Value | R 2.4M | +41% | R 3.0M |<br/>
                   | User Savings | R 843k | +18% | R 1.0M |
                 </div>
-              </div>
+              </Card>
             </div>
           </div>
         )}

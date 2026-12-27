@@ -16,6 +16,7 @@ import {
   ExternalLink
 } from 'lucide-react';
 import { TRUST_SCORE_BASELINE, formatTrustScore, trustScorePercent } from '../../lib/score/trustScale';
+import { Card } from '../ui/Card';
 
 interface BusinessCardProps {
   businessName: string;
@@ -205,7 +206,7 @@ export function BusinessCard({
           </div>
 
           {/* BACK SCAN CHECK */}
-          <div className="flex items-center gap-3 bg-slate-900 p-2 rounded-xl border border-slate-800">
+          <Card radius="xl" padding="none" className="flex items-center gap-3 p-2">
             <div className="bg-white p-1 rounded-md shrink-0">
               <QrCode className="w-8 h-8 text-slate-900" />
             </div>
@@ -217,7 +218,7 @@ export function BusinessCard({
                 NFC-link compliant barcode. Verify on official municipal registers.
               </p>
             </div>
-          </div>
+          </Card>
         </div>
 
       </div>

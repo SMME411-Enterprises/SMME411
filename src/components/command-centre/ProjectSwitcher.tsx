@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { ChevronDown, Briefcase, Check, Building, Sparkles } from 'lucide-react';
+import { Card } from '../ui/Card';
 
 export interface ProjectSwitcherProps {
   currentProject: string;
@@ -63,7 +64,7 @@ export function ProjectSwitcher({ currentProject, onProjectChange }: ProjectSwit
       {isOpen && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setIsOpen(false)} />
-          <div className="absolute left-0 mt-2 w-72 bg-slate-900 rounded-xl shadow-xl border border-slate-800 py-1.5 z-50 animate-in fade-in slide-in-from-top-2 duration-150">
+          <Card radius="xl" padding="none" className="absolute left-0 mt-2 w-72 shadow-xl py-1.5 z-50 animate-in fade-in slide-in-from-top-2 duration-150">
             <div className="px-3 py-2 border-b border-slate-800">
               <p className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400">
                 Switch Operational Project
@@ -102,7 +103,7 @@ export function ProjectSwitcher({ currentProject, onProjectChange }: ProjectSwit
                 );
               })}
             </div>
-          </div>
+          </Card>
         </>
       )}
     </div>

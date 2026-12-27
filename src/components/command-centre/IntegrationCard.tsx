@@ -1,5 +1,6 @@
 import React from 'react';
 import { ExternalLink, CheckCircle2, AlertCircle, FlaskConical, MinusCircle } from 'lucide-react';
+import { Card } from '../ui/Card';
 
 export interface IntegrationItem {
   id: string;
@@ -47,7 +48,7 @@ export function IntegrationCard({ integration }: IntegrationCardProps) {
   const { Icon } = style;
 
   return (
-    <div className="bg-slate-900 rounded-xl p-5 border border-slate-800 shadow-sm flex flex-col justify-between">
+    <Card radius="xl" padding="none" className="shadow-sm p-5 flex flex-col justify-between">
       <div>
         <div className="flex items-start justify-between gap-3 mb-2">
           <div className="flex items-center gap-3">
@@ -75,6 +76,6 @@ export function IntegrationCard({ integration }: IntegrationCardProps) {
           Docs & API Keys <ExternalLink className="w-3 h-3" />
         </span>
       </div>
-    </div>
+    </Card>
   );
 }

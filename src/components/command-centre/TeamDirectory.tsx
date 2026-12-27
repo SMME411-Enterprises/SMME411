@@ -1,5 +1,6 @@
 import React from 'react';
 import { UserCheck, ShieldCheck, Mail, Phone, CheckCircle2 } from 'lucide-react';
+import { Card } from '../ui/Card';
 
 export interface TeamMember {
   id: number | string;
@@ -18,7 +19,7 @@ export interface TeamDirectoryProps {
 
 export function TeamDirectory({ members }: TeamDirectoryProps) {
   return (
-    <div className="bg-slate-900 rounded-xl p-6 border border-slate-800 shadow-sm">
+    <Card radius="xl" padding="none" className="shadow-sm p-6">
       <div className="flex items-center justify-between mb-4">
         <div>
           <h3 className="font-bold text-base text-slate-100">Active Team Directory</h3>
@@ -86,6 +87,6 @@ export function TeamDirectory({ members }: TeamDirectoryProps) {
           );
         })}
       </div>
-    </div>
+    </Card>
   );
 }

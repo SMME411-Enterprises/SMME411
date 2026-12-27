@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Plus, X, Check } from 'lucide-react';
+import { Card } from '../ui/Card';
 
 export interface StrategyCardProps {
   title: string;
@@ -24,7 +25,7 @@ export function StrategyCard({ title, items, editing, onUpdate }: StrategyCardPr
   };
 
   return (
-    <div className="bg-slate-900 rounded-xl p-6 border border-slate-800 shadow-sm flex flex-col justify-between">
+    <Card radius="xl" padding="none" className="shadow-sm p-6 flex flex-col justify-between">
       <div>
         <h3 className="font-bold text-base text-white light:text-slate-900 mb-4 flex items-center justify-between">
           <span>{title}</span>
@@ -81,6 +82,6 @@ export function StrategyCard({ title, items, editing, onUpdate }: StrategyCardPr
           </button>
         </div>
       )}
-    </div>
+    </Card>
   );
 }

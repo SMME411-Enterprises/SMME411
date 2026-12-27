@@ -7,6 +7,7 @@ import {
   Tooltip,
   Legend
 } from 'recharts';
+import { Card } from '../ui/Card';
 
 export interface MarketSegment {
   name: string;
@@ -27,7 +28,7 @@ const COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#8b5cf6'];
 
 export function MarketRadar({ data }: MarketRadarProps) {
   return (
-    <div className="bg-slate-900 rounded-xl p-6 border border-slate-800 shadow-sm flex flex-col justify-between">
+    <Card radius="xl" padding="none" className="shadow-sm p-6 flex flex-col justify-between">
       <div className="flex items-center justify-between mb-2">
         <h3 className="font-bold text-base text-slate-100">Township Market Segmentation</h3>
         <span className="text-xs font-mono font-bold text-emerald-400 light:text-emerald-600">Total {data.size}</span>
@@ -67,6 +68,6 @@ export function MarketRadar({ data }: MarketRadarProps) {
           </PieChart>
         </ResponsiveContainer>
       </div>
-    </div>
+    </Card>
   );
 }

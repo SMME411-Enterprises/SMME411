@@ -1,5 +1,6 @@
 import React from 'react';
 import { ShieldCheck, AlertTriangle, Lightbulb, Flame } from 'lucide-react';
+import { Card } from '../ui/Card';
 
 export interface SWOTData {
   strengths: string[];
@@ -14,7 +15,7 @@ export interface SWOTAnalysisProps {
 
 export function SWOTAnalysis({ swot }: SWOTAnalysisProps) {
   return (
-    <div className="bg-slate-900 rounded-xl p-6 border border-slate-800 shadow-sm">
+    <Card radius="xl" padding="none" className="shadow-sm p-6">
       <div className="flex items-center justify-between mb-4">
         <h3 className="font-bold text-base text-white light:text-slate-900">Township SWOT Matrix</h3>
         <span className="text-xs font-mono text-slate-400">Strategic Positioning</span>
@@ -85,6 +86,6 @@ export function SWOTAnalysis({ swot }: SWOTAnalysisProps) {
           </ul>
         </div>
       </div>
-    </div>
+    </Card>
   );
 }

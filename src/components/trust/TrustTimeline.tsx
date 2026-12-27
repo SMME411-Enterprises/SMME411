@@ -1,6 +1,7 @@
 // src/components/trust/TrustTimeline.tsx
 import React from 'react';
 import { Shield, Clock, TrendingUp, CheckCircle2, Award } from 'lucide-react';
+import { Card } from '../ui/Card';
 
 export interface TrustTimelineEntry {
   date: string;
@@ -25,7 +26,7 @@ export function TrustTimeline({ history }: TrustTimelineProps) {
   const data = history && history.length > 0 ? history : defaultHistory;
 
   return (
-    <div className="p-6 bg-slate-900 border border-slate-800 rounded-2xl text-slate-100 shadow-xl">
+    <Card radius="2xl" padding="none" className="p-6 text-slate-100 shadow-xl">
       <div className="flex items-center justify-between mb-6 border-b border-slate-800 pb-3">
         <div>
           <div className="flex items-center gap-2 text-indigo-400 font-mono text-xs uppercase tracking-wider">
@@ -79,6 +80,6 @@ export function TrustTimeline({ history }: TrustTimelineProps) {
           </div>
         ))}
       </div>
-    </div>
+    </Card>
   );
 }

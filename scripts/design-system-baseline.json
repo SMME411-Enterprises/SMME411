@@ -284,11 +284,6 @@
     "modal": 0,
     "badge": 0
   },
-  "src/components/auth/RequireSignedIn.tsx": {
-    "card": 2,
-    "modal": 0,
-    "badge": 0
-  },
   "src/components/badges/EmbeddableBadge.tsx": {
     "card": 4,
     "modal": 0,
@@ -329,6 +324,7 @@
     "modal": 1,
     "badge": 0
   },
+  "src/components/command-centre/CompetitorAnalysis.tsx": {
   "src/components/command-centre/ActivityFeed.tsx": {
     "card": 1,
     "modal": 0,
@@ -359,16 +355,20 @@
     "modal": 0,
     "badge": 0
   },
+  "src/components/command-centre/IntegrationCard.tsx": {
   "src/components/command-centre/IndustryInsights.tsx": {
     "card": 1,
     "modal": 0,
     "badge": 0
   },
+  "src/components/command-centre/MarketRadar.tsx": {
   "src/components/command-centre/KpiCard.tsx": {
     "card": 1,
     "modal": 0,
     "badge": 0
   },
+  "src/components/command-centre/NotificationBell.tsx": {
+    "card": 3,
   "src/components/command-centre/OnlineStatus.tsx": {
     "card": 1,
     "modal": 0,
@@ -379,13 +379,30 @@
     "modal": 0,
     "badge": 0
   },
+  "src/components/command-centre/ProjectSwitcher.tsx": {
+    "card": 3,
+    "modal": 0,
+    "badge": 0
+  },
+  "src/components/command-centre/ProjectTracker.tsx": {
   "src/components/command-centre/QuickActions.tsx": {
     "card": 1,
     "modal": 0,
     "badge": 0
   },
+  "src/components/command-centre/SWOTAnalysis.tsx": {
   "src/components/command-centre/RecentFiles.tsx": {
     "card": 1,
+    "modal": 0,
+    "badge": 0
+  },
+  "src/components/command-centre/StrategyCard.tsx": {
+    "card": 1,
+    "modal": 0,
+    "badge": 0
+  },
+  "src/components/command-centre/TaskList.tsx": {
+    "card": 4,
     "modal": 0,
     "badge": 0
   },
@@ -592,11 +609,6 @@
     "modal": 0,
     "badge": 0
   },
-  "src/components/dashboard/WidgetGrid.tsx": {
-    "card": 3,
-    "modal": 0,
-    "badge": 0
-  },
   "src/components/dashboard/idea-validator/BlueprintTab.tsx": {
     "card": 3,
     "modal": 0,
@@ -657,16 +669,19 @@
     "modal": 0,
     "badge": 0
   },
+  "src/components/dashboard/widgets/ComplianceWidget.tsx": {
   "src/components/dashboard/widgets/BusinessHealthWidget.tsx": {
     "card": 1,
     "modal": 0,
     "badge": 0
   },
+  "src/components/dashboard/widgets/RecommendationsWidget.tsx": {
   "src/components/dashboard/widgets/CertificatesWidget.tsx": {
     "card": 1,
     "modal": 0,
     "badge": 0
   },
+  "src/components/dashboard/widgets/TrustScoreWidget.tsx": {
   "src/components/dashboard/widgets/CustomersWidget.tsx": {
     "card": 1,
     "modal": 0,
@@ -777,20 +792,10 @@
     "modal": 0,
     "badge": 0
   },
-  "src/components/funding/funder-hub/TransactingTab.tsx": {
-    "card": 1,
-    "modal": 0,
-    "badge": 0
-  },
   "src/components/growth/OperationalGrowthJourney.tsx": {
     "card": 13,
     "modal": 0,
     "badge": 4
-  },
-  "src/components/home/BusinessTypes.tsx": {
-    "card": 2,
-    "modal": 0,
-    "badge": 0
   },
   "src/components/home/FAQSection.tsx": {
     "card": 3,
@@ -931,11 +936,6 @@
     "card": 3,
     "modal": 0,
     "badge": 3
-  },
-  "src/components/notifications/NotificationCenter.tsx": {
-    "card": 1,
-    "modal": 0,
-    "badge": 0
   },
   "src/components/obsidian/ObsidianHub.tsx": {
     "card": 18,
@@ -1088,7 +1088,7 @@
     "badge": 0
   },
   "src/components/ui/Celebration.tsx": {
-    "card": 2,
+    "card": 0,
     "modal": 1,
     "badge": 0
   },
@@ -1108,7 +1108,7 @@
     "badge": 0
   },
   "src/components/ui/UnifiedLoadingStates.tsx": {
-    "card": 5,
+    "card": 0,
     "modal": 0,
     "badge": 3
   },

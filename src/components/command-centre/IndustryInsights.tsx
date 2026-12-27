@@ -1,5 +1,6 @@
 import React from 'react';
 import { Newspaper, ArrowUpRight, TrendingUp } from 'lucide-react';
+import { Card } from '../ui/Card';
 
 export function IndustryInsights() {
   const insights = [
@@ -24,7 +25,7 @@ export function IndustryInsights() {
   ];
 
   return (
-    <div className="bg-slate-900 rounded-xl p-6 border border-slate-800 shadow-sm">
+    <Card radius="xl" padding="none" className="shadow-sm p-6">
       <div className="flex items-center justify-between mb-4">
         <h3 className="font-bold text-base text-slate-100 flex items-center gap-2">
           <Newspaper className="w-5 h-5 text-blue-500" />
@@ -53,6 +54,6 @@ export function IndustryInsights() {
           </div>
         ))}
       </div>
-    </div>
+    </Card>
   );
 }

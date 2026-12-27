@@ -1,5 +1,6 @@
 import React from 'react';
 import { ArrowUpRight } from 'lucide-react';
+import { Card } from '../ui/Card';
 
 export function BusinessTypes() {
   const businessTypes = [
@@ -33,9 +34,10 @@ export function BusinessTypes() {
         id="business-types-grid"
       >
         {businessTypes.map(type => (
-          <div 
+          <Card 
             key={type.name} 
-            className="group relative bg-slate-900 border border-slate-800 hover:border-slate-800 hover:bg-slate-800 rounded-2xl p-5 shadow-lg transition-all duration-300 hover:scale-[1.02] flex flex-col justify-between gap-4 select-none cursor-pointer" 
+            radius="2xl" padding="none"
+            className="group relative hover:border-slate-800 hover:bg-slate-800 p-5 shadow-lg transition-all duration-300 hover:scale-[1.02] flex flex-col justify-between gap-4 select-none cursor-pointer" 
             id={`type-card-${type.name.toLowerCase().replace(/[^a-z0-9]/g, '-')}`}
           >
             {/* Top Row with icon and hover indicator */}
@@ -60,7 +62,7 @@ export function BusinessTypes() {
 
             {/* Accent light underline */}
             <div className="absolute bottom-0 left-4 right-4 h-0.5 bg-gradient-to-r from-blue-500/0 via-indigo-500/40 to-blue-500/0 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-          </div>
+          </Card>
         ))}
       </div>
     </section>

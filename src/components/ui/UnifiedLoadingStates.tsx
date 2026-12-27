@@ -1,4 +1,5 @@
 import React from 'react';
+import { Card } from './Card';
 
 interface SkeletonLoaderProps {
   variant?: 'card' | 'text' | 'list' | 'table';
@@ -32,11 +33,11 @@ export function SkeletonLoader({ variant = 'card' }: SkeletonLoaderProps) {
       case 'card':
       default:
         return (
-          <div className="animate-pulse p-5 bg-slate-900 border border-slate-800 rounded-2xl h-32 space-y-3">
+          <Card radius="2xl" padding="none" className="animate-pulse p-5 h-32 space-y-3">
             <div className="h-4 bg-slate-800 rounded w-1/3" />
             <div className="h-3 bg-slate-800 rounded w-2/3" />
             <div className="h-3 bg-slate-800 rounded w-1/2 mt-4" />
-          </div>
+          </Card>
         );
     }
   };

@@ -1,5 +1,6 @@
 import React from 'react';
 import { Activity, Clock } from 'lucide-react';
+import { Card } from '../ui/Card';
 
 export interface ActivityItem {
   user: string;
@@ -14,7 +15,7 @@ export interface ActivityFeedProps {
 
 export function ActivityFeed({ activities }: ActivityFeedProps) {
   return (
-    <div className="bg-slate-900 rounded-xl p-6 border border-slate-800 shadow-sm">
+    <Card radius="xl" padding="none" className="shadow-sm p-6">
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2">
           <Activity className="w-5 h-5 text-blue-500" />
@@ -46,6 +47,6 @@ export function ActivityFeed({ activities }: ActivityFeedProps) {
           </div>
         ))}
       </div>
-    </div>
+    </Card>
   );
 }

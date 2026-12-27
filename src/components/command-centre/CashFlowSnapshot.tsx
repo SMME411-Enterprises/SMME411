@@ -1,5 +1,6 @@
 import React from 'react';
 import { DollarSign, ArrowUpRight, ArrowDownRight, Wallet } from 'lucide-react';
+import { Card } from '../ui/Card';
 
 export interface CashFlowData {
   cashIn: number;
@@ -14,7 +15,7 @@ export interface CashFlowSnapshotProps {
 
 export function CashFlowSnapshot({ data }: CashFlowSnapshotProps) {
   return (
-    <div className="bg-slate-900 rounded-xl p-5 border border-slate-800 shadow-sm">
+    <Card radius="xl" padding="none" className="shadow-sm p-5">
       <div className="flex items-center justify-between mb-4">
         <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
           <Wallet className="w-4 h-4 text-emerald-500" />
@@ -58,6 +59,6 @@ export function CashFlowSnapshot({ data }: CashFlowSnapshotProps) {
           </span>
         </div>
       </div>
-    </div>
+    </Card>
   );
 }

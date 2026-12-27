@@ -2,6 +2,7 @@
 import React from 'react';
 import { Coins, HelpCircle, CheckCircle } from 'lucide-react';
 import { BusinessInfo } from '../../../types';
+import { Card } from '../../ui/Card';
 
 interface WidgetProps {
   businessInfo?: BusinessInfo;
@@ -12,7 +13,7 @@ export function FundingStatusWidget({ businessInfo, onAction }: WidgetProps) {
   const readinessScore = businessInfo?.trustScore ? Math.min(100, Math.round((businessInfo.trustScore / 950) * 100)) : 72;
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-lg h-full flex flex-col justify-between">
+    <Card radius="xl" padding="none" className="p-5 shadow-lg h-full flex flex-col justify-between">
       <div>
         <div className="flex items-center justify-between mb-4">
           <span className="text-[10px] font-mono text-indigo-400 uppercase tracking-widest font-bold">Funding Insights</span>
@@ -48,7 +49,7 @@ export function FundingStatusWidget({ businessInfo, onAction }: WidgetProps) {
           </button>
         )}
       </div>
-    </div>
+    </Card>
   );
 }
 

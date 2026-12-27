@@ -5,6 +5,7 @@
 // the parent loads.
 import React from 'react';
 import { Lock } from 'lucide-react';
+import { Card } from '../../ui/Card';
 
 interface FunderTransaction {
   id: string;
@@ -22,13 +23,13 @@ interface TransactingTabProps {
 export function TransactingTab({ transactingLocked, transactions }: TransactingTabProps) {
   if (transactingLocked) {
     return (
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-8 text-center space-y-3 max-w-md mx-auto">
+      <Card radius="2xl" padding="none" className="p-8 text-center space-y-3 max-w-md mx-auto">
         <div className="w-12 h-12 bg-slate-950 border border-slate-800 rounded-full flex items-center justify-center mx-auto">
           <Lock className="w-5 h-5 text-slate-500" />
         </div>
         <h3 className="text-sm font-bold text-slate-100">Fee Transactions isn't unlocked yet</h3>
         <p className="text-xs text-slate-400">Unlocks once a real disbursement has been confirmed against one of your approved applications.</p>
-      </div>
+      </Card>
     );
   }
 

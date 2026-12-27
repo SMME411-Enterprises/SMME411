@@ -1,5 +1,6 @@
 // src/components/command-centre/tabs/SyncDiagnosticsTab.tsx
 import React, { useMemo, useState } from 'react';
+import { Card } from '../../ui/Card';
 import { 
   Database, 
   RefreshCw, 
@@ -56,7 +57,7 @@ export function SyncDiagnosticsTab({ project, onTriggerNotification }: SyncDiagn
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="bg-slate-900 p-5 rounded-2xl border border-slate-800 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <Card radius="2xl" padding="none" className="p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2.5">
             <span className="text-xl">📡</span>
@@ -92,7 +93,7 @@ export function SyncDiagnosticsTab({ project, onTriggerNotification }: SyncDiagn
             <span>Export CSV</span>
           </button>
         </div>
-      </div>
+      </Card>
 
       {/* Main Itemized Queue Synchronizer with Per-Item Progress Bars */}
       <ItemizedSyncQueueTracker

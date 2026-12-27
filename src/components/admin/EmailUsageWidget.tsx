@@ -1,5 +1,6 @@
 // src/components/admin/EmailUsageWidget.tsx
 import React, { useState, useEffect } from 'react';
+import { Card } from '../ui/Card';
 import { Mail, RefreshCw, ShieldCheck, Send } from 'lucide-react';
 import { api, parseApiErrorMessage } from '../../lib/api/APIClient';
 
@@ -61,7 +62,7 @@ export function EmailUsageWidget() {
   const percentage = Math.min(100, Math.round((stats.daily / stats.limit) * 100));
 
   return (
-    <div className="p-5 bg-slate-900 border border-slate-800 rounded-2xl shadow-xl space-y-4">
+    <Card radius="2xl" padding="none" className="p-5 shadow-xl space-y-4">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2.5">
           <div className="p-2 bg-indigo-500/10 border border-indigo-500/20 rounded-xl text-indigo-400">
@@ -126,6 +127,6 @@ export function EmailUsageWidget() {
           {testStatus}
         </div>
       )}
-    </div>
+    </Card>
   );
 }

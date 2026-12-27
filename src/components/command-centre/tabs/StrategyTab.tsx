@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { StrategyCard } from '@/components/command-centre/StrategyCard';
+import { Card } from '@/components/ui/Card';
 
 interface StrategyData {
   goals: string[];
@@ -111,7 +112,7 @@ export function StrategyTab({ project }: { project: string }) {
       </div>
 
       {/* Notes */}
-      <div className="bg-slate-900 rounded-xl shadow-sm border border-slate-800 p-6">
+      <Card radius="xl" padding="none" className="shadow-sm p-6">
         <h3 className="font-bold text-sm text-slate-100 mb-3">Strategic Executive Notes</h3>
         {editing ? (
           <textarea
@@ -125,7 +126,7 @@ export function StrategyTab({ project }: { project: string }) {
             {strategy.notes || 'No notes yet. Click Edit to add strategic notes.'}
           </p>
         )}
-      </div>
+      </Card>
     </div>
   );
 }

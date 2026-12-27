@@ -136,7 +136,10 @@ jobs:
         curl -sf --max-time 30 http://127.0.0.1:3000/src/components/ai/PregeneratedContentHub.tsx -o /dev/null
 
     - name: Trigger Cypress Integration Test Runs
-      uses: cypress-io/github-action@v6
+      # @v6 was a mutable branch ref (not even a tag), so a push to it
+      # upstream would silently change what CI runs here with no PR/diff on
+      # our side -- pinned to the commit v6.10.9 currently resolves to.
+      uses: cypress-io/github-action@f790eee7a50d9505912f50c2095510be7de06aa7 # v6.10.9
       with:
         browser: chrome
 

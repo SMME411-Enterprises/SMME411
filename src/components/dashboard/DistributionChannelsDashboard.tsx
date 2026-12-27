@@ -11,6 +11,7 @@
 import React, { useEffect, useState } from 'react';
 import { Smartphone, CreditCard, Wallet, Loader2, Radio } from 'lucide-react';
 import { api } from '../../lib/api/APIClient';
+import { Card } from '../ui/Card';
 
 interface LedgerApiEntry {
   id: string;
@@ -82,9 +83,9 @@ export default function DistributionChannelsDashboard() {
 
   if (isLoading) {
     return (
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex items-center gap-2 text-xs text-slate-400">
+      <Card radius="2xl" padding="none" className="p-5 flex items-center gap-2 text-xs text-slate-400">
         <Loader2 className="w-4 h-4 animate-spin" /> Loading your real distribution channel activity...
-      </div>
+      </Card>
     );
   }
 
@@ -122,7 +123,7 @@ export default function DistributionChannelsDashboard() {
   const totalVolume = cards.reduce((sum, c) => sum + c.volume, 0) + otherLedgerMethods.reduce((sum, [, v]) => sum + v.volume, 0);
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4" id="distribution-channels">
+    <Card radius="2xl" padding="none" className="p-5 shadow-xl space-y-4" id="distribution-channels">
       <div className="border-b border-slate-800 pb-3">
         <h3 className="font-extrabold text-slate-100 text-base flex items-center gap-2">
           <Radio className="w-5 h-5 text-indigo-400" />
@@ -177,6 +178,6 @@ export default function DistributionChannelsDashboard() {
       <p className="text-[9px] text-slate-500 leading-relaxed">
         Figures reflect only completed transactions this business has actually recorded through Lesaka VAS, the POS pay-by-link gateway, or the Bookkeeping ledger. Card/mobile POS sales recorded as settled on your own external card machine or mobile money app are counted under your ledger's payment method, not duplicated here.
       </p>
-    </div>
+    </Card>
   );
 }

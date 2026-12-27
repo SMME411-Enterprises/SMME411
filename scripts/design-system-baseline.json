@@ -634,11 +634,6 @@
     "modal": 0,
     "badge": 0
   },
-  "src/components/crm/CRMQuotesList.tsx": {
-    "card": 1,
-    "modal": 0,
-    "badge": 0
-  },
   "src/components/crm/CRMStatsHeader.tsx": {
     "card": 1,
     "modal": 0,

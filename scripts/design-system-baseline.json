@@ -290,7 +290,7 @@
     "badge": 2
   },
   "src/components/ai/GrowthTrendsWidget.tsx": {
-    "card": 11,
+    "card": 7,
     "modal": 0,
     "badge": 2
   },
@@ -975,12 +975,12 @@
     "badge": 0
   },
   "src/components/knowledge/KnowledgeBase.tsx": {
-    "card": 6,
+    "card": 2,
     "modal": 2,
     "badge": 8
   },
   "src/components/knowledge/KnowledgeBaseRepository.tsx": {
-    "card": 5,
+    "card": 1,
     "modal": 2,
     "badge": 8
   },

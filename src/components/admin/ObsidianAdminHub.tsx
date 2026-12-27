@@ -4,6 +4,7 @@ import { useAuth } from '../../lib/AuthContext';
 import { ObsidianHub } from '../obsidian/ObsidianHub';
 import { ShieldCheck, Lock, Unlock, ShieldAlert, Sparkles, AlertCircle, Layers, CheckCircle } from 'lucide-react';
 import { api } from '../../lib/api/APIClient';
+import { Card } from '../ui/Card';
 import type { LaunchChecklistGroup } from '../../lib/launch-readiness';
 import type { Instance } from '../../lib/white-label/white-label-platform';
 
@@ -53,7 +54,7 @@ export function ObsidianAdminHub() {
           </div>
         </div>
 
-        <div className="flex bg-slate-900 p-1 rounded-xl border border-slate-800 select-none">
+        <Card radius="xl" padding="none" className="flex p-1 select-none">
           <button
             onClick={() => setActiveTab('control')}
             className={`px-3 py-1.5 text-xxs font-extrabold uppercase rounded-lg transition-all ${
@@ -70,12 +71,12 @@ export function ObsidianAdminHub() {
           >
             💡 Interactive Vault
           </button>
-        </div>
+        </Card>
       </div>
 
       {activeTab === 'control' && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-left">
-          <div className="bg-slate-900 rounded-3xl border border-slate-800 p-6 space-y-4">
+          <Card radius="3xl" padding="md" className="space-y-4">
             <h3 className="text-sm font-black text-slate-100 uppercase tracking-widest flex items-center gap-2">
               <Sparkles className="w-4 h-4 text-amber-500" /> Compliance Document Generator
             </h3>
@@ -90,9 +91,9 @@ export function ObsidianAdminHub() {
                 📄 Generate Compliance Document
               </button>
             </div>
-          </div>
+          </Card>
 
-          <div className="bg-slate-900 rounded-3xl border border-slate-800 p-6 space-y-4">
+          <Card radius="3xl" padding="md" className="space-y-4">
             <h3 className="text-sm font-black text-slate-100 uppercase tracking-widest flex items-center gap-2">
               📋 Agent Prompt Manager (Obsidian Templates)
             </h3>
@@ -107,9 +108,9 @@ export function ObsidianAdminHub() {
                 📝 Update Agent Prompts
               </button>
             </div>
-          </div>
+          </Card>
 
-          <div className="bg-slate-900 rounded-3xl border border-slate-800 p-6 space-y-4">
+          <Card radius="3xl" padding="md" className="space-y-4">
             <h3 className="text-sm font-black text-slate-100 uppercase tracking-widest flex items-center gap-2">
               📊 Knowledge Base Health Stats
             </h3>
@@ -132,9 +133,9 @@ export function ObsidianAdminHub() {
             <p className="text-[10px] text-slate-500 leading-relaxed">
               No admin-facing API can see a document count or sync time for a vault that only exists on a local device.
             </p>
-          </div>
+          </Card>
 
-          <div className="bg-slate-900 rounded-3xl border border-slate-800 p-6 space-y-4">
+          <Card radius="3xl" padding="md" className="space-y-4">
             <h3 className="text-sm font-black text-slate-100 uppercase tracking-widest flex items-center gap-2">
               <Layers className="w-4 h-4 text-emerald-400 light:text-emerald-600" /> White-Label Enterprise Deployer
             </h3>
@@ -160,9 +161,9 @@ export function ObsidianAdminHub() {
                 🏢 Provision White-Label Tenant
               </button>
             </div>
-          </div>
+          </Card>
 
-          <div className="bg-slate-900 rounded-3xl border border-slate-800 p-6 space-y-4">
+          <Card radius="3xl" padding="md" className="space-y-4">
             <h3 className="text-sm font-black text-slate-100 uppercase tracking-widest flex items-center gap-2">
               <CheckCircle className="w-4 h-4 text-indigo-400 light:text-indigo-600" /> Launch Readiness Audit
             </h3>
@@ -192,14 +193,14 @@ export function ObsidianAdminHub() {
                 🚀 Audit Launch Checklist
               </button>
             </div>
-          </div>
+          </Card>
         </div>
       )}
 
       {activeTab === 'interface' && (
-        <div className="bg-slate-900 rounded-3xl p-6 border border-slate-800">
+        <Card radius="3xl" padding="md">
           <ObsidianHub />
-        </div>
+        </Card>
       )}
 
     </div>

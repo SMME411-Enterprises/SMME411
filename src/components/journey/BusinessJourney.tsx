@@ -1,6 +1,7 @@
 // src/components/journey/BusinessJourney.tsx
 import React from 'react';
 import { BUSINESS_LEVELS } from '../../lib/journey/business-levels';
+import { Card } from '../ui/Card';
 import { CheckCircle2, ArrowRight, ShieldCheck, Award } from 'lucide-react';
 
 export interface BusinessJourneyProps {
@@ -13,7 +14,7 @@ export interface BusinessJourneyProps {
 export function BusinessJourney({ currentLevel = 1, userTrustScore = 0, currentTrustScore, onSelectLevel }: BusinessJourneyProps) {
   const displayTrustScore = currentTrustScore ?? userTrustScore;
   return (
-    <div className="p-6 bg-slate-900 border border-slate-800 rounded-2xl text-slate-100 shadow-xl">
+    <Card radius="2xl" padding="none" className="p-6 text-slate-100 shadow-xl">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 border-b border-slate-800 pb-4">
         <div>
           <div className="flex items-center gap-2 text-indigo-400 font-mono text-xs uppercase tracking-wider">
@@ -109,6 +110,6 @@ export function BusinessJourney({ currentLevel = 1, userTrustScore = 0, currentT
           })}
         </div>
       </div>
-    </div>
+    </Card>
   );
 }

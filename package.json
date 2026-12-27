@@ -107,6 +107,9 @@
     "workbox-strategies": "^7.4.1"
   },
   "overrides": {
-    "raw-body@<3.0.2": "3.0.2"
+    "raw-body@<3.0.2": "3.0.2",
+    "parse5": "8.1.1",
+    "minimatch": "11.0.28",
+    "glob": "15.0.17"
   }
 }

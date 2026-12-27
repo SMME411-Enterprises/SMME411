@@ -7,6 +7,7 @@
 // disclosure).
 import React from 'react';
 import { Truck } from 'lucide-react';
+import { Card } from '../../ui/Card';
 
 interface LogisticsTabProps {
   splitDistKm: number;
@@ -21,7 +22,7 @@ export function LogisticsTab({ splitDistKm, setSplitDistKm, isTrackingLive, setI
   return (
     <div className="space-y-6 animate-fade-in" id="logistics-view">
 
-      <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-xl space-y-6 relative overflow-hidden" id="logistics-control-room">
+      <Card radius="3xl" padding="none" className="p-5 shadow-xl space-y-6 relative overflow-hidden" id="logistics-control-room">
 
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-4 border-b border-slate-800">
           <div className="space-y-1">
@@ -113,7 +114,7 @@ export function LogisticsTab({ splitDistKm, setSplitDistKm, isTrackingLive, setI
                 No real GPS or fleet-tracking integration is connected yet -- this is an animated example of what a live delivery tracker could show, not an actual truck's position.
               </span>
 
-              <div className="bg-slate-900 border border-slate-800 rounded-xl p-3 space-y-2 relative">
+              <Card radius="xl" padding="none" className="p-3 space-y-2 relative">
                 <div className="flex justify-between text-[10px] pb-1 border-b border-indigo-950/40">
                   <span className="text-slate-500">Example Driver Agent:</span>
                   <span className="text-slate-200">Co-op Courier Hub Driver</span>
@@ -147,7 +148,7 @@ export function LogisticsTab({ splitDistKm, setSplitDistKm, isTrackingLive, setI
                     <span>Example Ward Depot</span>
                   </div>
                 </div>
-              </div>
+              </Card>
             </div>
 
             <div className="pt-2 space-y-1.5">
@@ -218,7 +219,7 @@ export function LogisticsTab({ splitDistKm, setSplitDistKm, isTrackingLive, setI
 
         </div>
 
-      </div>
+      </Card>
 
     </div>
   );

@@ -604,11 +604,6 @@
     "modal": 0,
     "badge": 0
   },
-  "src/components/crm/CRMInteractionsLog.tsx": {
-    "card": 4,
-    "modal": 0,
-    "badge": 0
-  },
   "src/components/crm/CRMPage.tsx": {
     "card": 1,
     "modal": 0,

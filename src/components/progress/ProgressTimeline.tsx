@@ -1,6 +1,7 @@
 // src/components/progress/ProgressTimeline.tsx
 import React, { useState } from 'react';
 import { CalendarRange, Sparkles, Trophy, CheckCircle, ArrowRight, Hourglass } from 'lucide-react';
+import { Card } from '../ui/Card';
 
 export function ProgressTimeline({ businessId, onTriggerNotification }: { businessId?: string; onTriggerNotification?: (msg: string, type: 'success' | 'info') => void }) {
   const [activeCycle, setActiveCycle] = useState<'daily' | 'weekly' | 'monthly'>('daily');
@@ -30,7 +31,7 @@ export function ProgressTimeline({ businessId, onTriggerNotification }: { busine
   };
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-3xl overflow-hidden shadow-2xl p-6 space-y-6">
+    <Card radius="3xl" padding="md" className="overflow-hidden shadow-2xl space-y-6">
       {/* Tracker Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800 pb-5">
         <div className="space-y-1">
@@ -165,6 +166,6 @@ export function ProgressTimeline({ businessId, onTriggerNotification }: { busine
           </div>
         </div>
       )}
-    </div>
+    </Card>
   );
 }

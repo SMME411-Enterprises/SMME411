@@ -13,6 +13,7 @@ import {
   AlertTriangle 
 } from 'lucide-react';
 import { supabase } from '../../lib/db/supabase';
+import { Card } from '../ui/Card';
 import { exportUserData, deleteUserData } from '../../lib/compliance/gdpr-popia';
 import { safeStorage as localStorage } from '../../lib/safeStorage';
 
@@ -142,7 +143,7 @@ export function DataSubjectRights({ businessId, triggerNotification }: DataSubje
   };
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-xl space-y-6" id="popia-compliance-card">
+    <Card radius="3xl" padding="none" className="p-5 shadow-xl space-y-6" id="popia-compliance-card">
       
       {/* CARD BANNER */}
       <div className="flex items-center gap-3 border-b border-slate-800 pb-4">
@@ -266,6 +267,6 @@ export function DataSubjectRights({ businessId, triggerNotification }: DataSubje
         </button>
       </div>
 
-    </div>
+    </Card>
   );
 }

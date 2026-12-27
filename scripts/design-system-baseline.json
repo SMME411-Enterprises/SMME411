@@ -149,11 +149,6 @@
     "modal": 0,
     "badge": 0
   },
-  "src/components/agency/ReferralLanding.tsx": {
-    "card": 2,
-    "modal": 0,
-    "badge": 0
-  },
   "src/components/agent/AgentSelfCorrectionModal.tsx": {
     "card": 0,
     "modal": 1,

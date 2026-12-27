@@ -13,6 +13,7 @@ import { jsPDF } from 'jspdf';
 import { FileText, Loader2, Download, ClipboardList } from 'lucide-react';
 import { BusinessInfo } from '../../types';
 import { api } from '../../lib/api/APIClient';
+import { Card } from '../ui/Card';
 
 interface BusinessPlanBuilderProps {
   businessInfo?: Partial<BusinessInfo> | any;
@@ -160,7 +161,7 @@ export default function BusinessPlanBuilder({ businessInfo, triggerNotification 
   };
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-5" id="business-plan-builder">
+    <Card radius="2xl" padding="none" className="p-5 shadow-xl space-y-5" id="business-plan-builder">
       <div className="flex justify-between items-center border-b border-slate-800 pb-3">
         <div>
           <h3 className="font-extrabold text-slate-100 text-base flex items-center gap-2">
@@ -241,6 +242,6 @@ export default function BusinessPlanBuilder({ businessInfo, triggerNotification 
           <><Download className="w-4 h-4" /> Download Business Plan (PDF)</>
         )}
       </button>
-    </div>
+    </Card>
   );
 }

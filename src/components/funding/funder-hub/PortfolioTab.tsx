@@ -6,6 +6,7 @@
 import React from 'react';
 import { Lock, AlertTriangle, CheckCircle } from 'lucide-react';
 import { FunderApplication } from '../../../lib/funders/FunderTypes';
+import { Card } from '../../ui/Card';
 
 interface PortfolioTabProps {
   portfolioLocked: boolean;
@@ -19,13 +20,13 @@ interface PortfolioTabProps {
 export function PortfolioTab({ portfolioLocked, activeLoans, atRiskLoans, isProductionEnv, onSimulateDefault, onTriggerNotification }: PortfolioTabProps) {
   if (portfolioLocked) {
     return (
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-8 text-center space-y-3 max-w-md mx-auto">
+      <Card radius="2xl" padding="lg" className="text-center space-y-3 max-w-md mx-auto">
         <div className="w-12 h-12 bg-slate-950 border border-slate-800 rounded-full flex items-center justify-center mx-auto">
           <Lock className="w-5 h-5 text-slate-500" />
         </div>
         <h3 className="text-sm font-bold text-slate-100">Portfolio isn't unlocked yet</h3>
         <p className="text-xs text-slate-400">Approve your first application to see it appear here as an active SMME portfolio account.</p>
-      </div>
+      </Card>
     );
   }
 

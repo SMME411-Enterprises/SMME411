@@ -15,6 +15,7 @@ import {
   DollarSign
 } from 'lucide-react';
 import { CRMInteraction, InteractionType } from '../../types/crm';
+import { Card } from '../ui/Card';
 
 interface CRMInteractionsLogProps {
   interactions: CRMInteraction[];
@@ -56,7 +57,7 @@ export function CRMInteractionsLog({
   });
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-5">
+    <Card radius="2xl" padding="none" className="p-5 shadow-xl space-y-5">
       {/* Top Filter Bar */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
         <div>
@@ -121,9 +122,9 @@ export function CRMInteractionsLog({
               className="p-3.5 bg-slate-950 border border-slate-800/80 hover:border-slate-700 rounded-2xl transition flex items-start justify-between gap-4"
             >
               <div className="flex items-start gap-3">
-                <div className="p-2 bg-slate-900 border border-slate-800 rounded-xl shrink-0 mt-0.5">
+                <Card radius="xl" padding="none" className="p-2 shrink-0 mt-0.5">
                   {TYPE_ICONS[item.type] || <MessageSquare className="w-4 h-4 text-slate-400" />}
-                </div>
+                </Card>
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-xs font-bold text-slate-100 font-sans">{item.contactName}</span>
@@ -164,6 +165,6 @@ export function CRMInteractionsLog({
           ))
         )}
       </div>
-    </div>
+    </Card>
   );
 }

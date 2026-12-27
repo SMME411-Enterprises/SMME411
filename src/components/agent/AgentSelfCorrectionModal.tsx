@@ -1,5 +1,6 @@
 import React from 'react';
 import { AlertCircle, AlertTriangle, X } from 'lucide-react';
+import { Card } from '../ui/Card';
 
 export interface FailedRecord {
   id: string;
@@ -42,7 +43,7 @@ export function AgentSelfCorrectionModal({
 }: AgentSelfCorrectionModalProps) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-sm font-mono">
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-xl overflow-hidden shadow-2xl relative">
+      <Card radius="2xl" padding="none" className="w-full max-w-xl overflow-hidden shadow-2xl relative">
         
         {/* Modal Header */}
         <div className="px-5 py-4 border-b border-slate-800 bg-slate-950 flex items-center justify-between">
@@ -183,7 +184,7 @@ export function AgentSelfCorrectionModal({
             </button>
           </div>
         </form>
-      </div>
+      </Card>
     </div>
   );
 }

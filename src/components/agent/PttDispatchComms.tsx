@@ -2,6 +2,7 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Radio, Mic, Activity, Volume2, X } from 'lucide-react';
+import { Card } from '../ui/Card';
 
 interface TransmissionLog {
   id: number;
@@ -89,7 +90,7 @@ export function PttDispatchComms({
               </div>
 
               {/* Active voice wave simulator during transmission */}
-              <div className="bg-slate-900 border border-slate-800 rounded-xl p-3 flex flex-col items-center justify-center min-h-[5rem] space-y-2 relative overflow-hidden">
+              <Card radius="xl" padding="none" className="p-3 flex flex-col items-center justify-center min-h-[5rem] space-y-2 relative overflow-hidden">
                 {isPttRecording ? (
                   <>
                     <div className="flex items-end justify-center gap-1 w-full h-8 px-4 z-10">
@@ -113,7 +114,7 @@ export function PttDispatchComms({
                     </span>
                   </>
                 )}
-              </div>
+              </Card>
 
               <div className="flex items-center gap-3">
                 {/* Desktop Click-To-Toggle PTT button + Hold support */}

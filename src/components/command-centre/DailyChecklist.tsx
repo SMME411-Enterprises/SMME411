@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { CheckSquare, Square, CheckCircle2, Plus, X } from 'lucide-react';
+import { Card } from '../ui/Card';
 
 export interface ChecklistItem {
   id: number;
@@ -27,7 +28,7 @@ export function DailyChecklist({ items, onToggle, completedCount, onAdd, onRemov
   };
 
   return (
-    <div className="bg-slate-900 rounded-xl p-6 border border-slate-800 shadow-sm">
+    <Card radius="xl" padding="none" className="shadow-sm p-6">
       <div className="flex items-center justify-between mb-3">
         <h3 className="font-bold text-base text-slate-100 flex items-center gap-2">
           <CheckSquare className="w-5 h-5 text-emerald-500" />
@@ -117,6 +118,6 @@ export function DailyChecklist({ items, onToggle, completedCount, onAdd, onRemov
           </button>
         </div>
       )}
-    </div>
+    </Card>
   );
 }

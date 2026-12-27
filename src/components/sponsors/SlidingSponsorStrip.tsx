@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { PaymentGatewayService } from '../../lib/revenue/PaymentGateways';
 import { ModalShell } from '../ui/ModalShell';
+import { Card } from '../ui/Card';
 import { adAnalyticsDB, AdAnalyticsRecord } from '../../lib/partners/ad-analytics-db';
 
 export interface SponsorLink {
@@ -375,7 +376,7 @@ export function SlidingSponsorStrip({
       {/* MODAL APPLICATION FORM */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/85 backdrop-blur-md overflow-y-auto" id="sponsor-ad-application-modal">
-          <div className="relative w-full max-w-lg bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-2xl my-auto text-left animate-slide-up max-h-[90vh] flex flex-col overflow-hidden">
+          <Card radius="2xl" padding="none" className="relative w-full max-w-lg p-5 sm:p-6 shadow-2xl my-auto text-left animate-slide-up max-h-[90vh] flex flex-col">
             
             {/* Top Modal Header */}
             <div className="flex items-center justify-between border-b border-slate-800/80 pb-3 mb-3 shrink-0">
@@ -701,7 +702,7 @@ export function SlidingSponsorStrip({
               )}
             </div>
 
-          </div>
+          </Card>
         </div>
       )}
 

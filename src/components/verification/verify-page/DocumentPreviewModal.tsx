@@ -71,7 +71,7 @@ export function DocumentPreviewModal({ selectedDocForPreview, onClose }: Documen
         </div>
 
         {selectedDocForPreview.fileData ? (
-          <div className="flex items-center justify-center border border-slate-800 rounded-xl overflow-hidden bg-slate-900 h-44">
+          <Card radius="xl" padding="none" className="flex items-center justify-center h-44">
             {selectedDocForPreview.fileName.match(/\.(jpg|jpeg|png)$/i) ? (
               <img
                 src={selectedDocForPreview.fileData}
@@ -88,7 +88,7 @@ export function DocumentPreviewModal({ selectedDocForPreview, onClose }: Documen
                 </div>
               </div>
             )}
-          </div>
+          </Card>
         ) : (
           <Card className="text-center space-y-3 h-44 flex flex-col justify-center items-center">
             <FileText size={40} className="text-indigo-400" />

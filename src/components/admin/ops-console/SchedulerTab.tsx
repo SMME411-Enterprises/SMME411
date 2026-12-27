@@ -7,6 +7,7 @@
 import React from 'react';
 import { Clock, Play } from 'lucide-react';
 import { StatusBadge } from '../../ui/StatusBadge';
+import { Card } from '../../ui/Card';
 
 interface DaemonTask {
   id: string;
@@ -56,7 +57,7 @@ export function SchedulerTab({
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {daemonTasks.map((task) => (
-          <div key={task.id} className="bg-slate-900 border border-slate-800 p-5 rounded-2xl flex flex-col justify-between space-y-4">
+          <Card key={task.id} radius="2xl" padding="none" className="p-5 flex flex-col justify-between space-y-4">
             <div className="space-y-2">
 
               {/* Header */}
@@ -134,7 +135,7 @@ export function SchedulerTab({
               FORCE RUN DAEMON ONCE
             </button>
 
-          </div>
+          </Card>
         ))}
       </div>
 

@@ -29,11 +29,6 @@
     "modal": 0,
     "badge": 0
   },
-  "src/components/admin/ActiveAgentsDashboard.tsx": {
-    "card": 2,
-    "modal": 0,
-    "badge": 0
-  },
   "src/components/admin/AutomationDashboard.tsx": {
     "card": 2,
     "modal": 0,
@@ -43,11 +38,6 @@
     "card": 4,
     "modal": 0,
     "badge": 5
-  },
-  "src/components/admin/EmailUsageWidget.tsx": {
-    "card": 1,
-    "modal": 0,
-    "badge": 0
   },
   "src/components/admin/EnvironmentConfig.tsx": {
     "card": 0,
@@ -115,12 +105,7 @@
     "badge": 0
   },
   "src/components/admin/ops-console/DeployTab.tsx": {
-    "card": 7,
-    "modal": 0,
-    "badge": 0
-  },
-  "src/components/admin/ops-console/MonitorTab.tsx": {
-    "card": 22,
+    "card": 2,
     "modal": 0,
     "badge": 0
   },
@@ -130,7 +115,7 @@
     "badge": 0
   },
   "src/components/admin/ops-console/SchedulerTab.tsx": {
-    "card": 4,
+    "card": 1,
     "modal": 0,
     "badge": 0
   },
@@ -285,7 +270,7 @@
     "badge": 2
   },
   "src/components/ai/GrowthTrendsWidget.tsx": {
-    "card": 11,
+    "card": 7,
     "modal": 0,
     "badge": 2
   },
@@ -365,17 +350,12 @@
     "badge": 0
   },
   "src/components/command-centre/CreateTaskModal.tsx": {
-    "card": 2,
+    "card": 0,
     "modal": 1,
     "badge": 0
   },
-  "src/components/command-centre/DailyChecklist.tsx": {
-    "card": 1,
-    "modal": 0,
-    "badge": 0
-  },
   "src/components/command-centre/DailySchedule.tsx": {
-    "card": 5,
+    "card": 2,
     "modal": 0,
     "badge": 0
   },
@@ -420,12 +400,20 @@
     "badge": 0
   },
   "src/components/command-centre/tabs/StrategyTab.tsx": {
+  "src/components/command-centre/TeamDirectory.tsx": {
     "card": 1,
     "modal": 0,
     "badge": 0
   },
   "src/components/command-centre/tabs/SyncDiagnosticsTab.tsx": {
     "card": 2,
+  "src/components/command-centre/tabs/IndustryAnalyticsTab.tsx": {
+    "card": 10,
+    "modal": 0,
+    "badge": 0
+  },
+  "src/components/command-centre/tabs/IntegrationsTab.tsx": {
+    "card": 4,
     "modal": 0,
     "badge": 0
   },
@@ -654,18 +642,8 @@
     "modal": 0,
     "badge": 0
   },
-  "src/components/dashboard/stakeholder-outreach/SchemaTab.tsx": {
-    "card": 2,
-    "modal": 0,
-    "badge": 0
-  },
   "src/components/dashboard/stakeholder-outreach/TerminalTab.tsx": {
     "card": 3,
-    "modal": 0,
-    "badge": 0
-  },
-  "src/components/dashboard/supplier-network/ImpactTab.tsx": {
-    "card": 2,
     "modal": 0,
     "badge": 0
   },
@@ -740,7 +718,7 @@
     "badge": 4
   },
   "src/components/directory/DirectoryUpgrade.tsx": {
-    "card": 8,
+    "card": 7,
     "modal": 0,
     "badge": 0
   },
@@ -815,7 +793,7 @@
     "badge": 0
   },
   "src/components/home/FAQSection.tsx": {
-    "card": 5,
+    "card": 3,
     "modal": 0,
     "badge": 4
   },
@@ -874,23 +852,18 @@
     "modal": 0,
     "badge": 2
   },
-  "src/components/journey/BusinessJourney.tsx": {
-    "card": 1,
-    "modal": 0,
-    "badge": 0
-  },
   "src/components/journey/BusinessJourneyProgress.tsx": {
     "card": 1,
     "modal": 0,
     "badge": 0
   },
   "src/components/knowledge/KnowledgeBase.tsx": {
-    "card": 6,
+    "card": 2,
     "modal": 2,
     "badge": 8
   },
   "src/components/knowledge/KnowledgeBaseRepository.tsx": {
-    "card": 5,
+    "card": 1,
     "modal": 2,
     "badge": 8
   },
@@ -920,12 +893,12 @@
     "badge": 0
   },
   "src/components/legal/POPIADashboard.tsx": {
-    "card": 2,
+    "card": 1,
     "modal": 0,
     "badge": 1
   },
   "src/components/levels/BusinessLevels.tsx": {
-    "card": 1,
+    "card": 0,
     "modal": 0,
     "badge": 5
   },
@@ -969,11 +942,6 @@
     "modal": 0,
     "badge": 2
   },
-  "src/components/onboarding/BusinessHealthCheck.tsx": {
-    "card": 2,
-    "modal": 0,
-    "badge": 0
-  },
   "src/components/onboarding/First15Minutes.tsx": {
     "card": 1,
     "modal": 0,
@@ -988,11 +956,6 @@
     "card": 13,
     "modal": 0,
     "badge": 4
-  },
-  "src/components/onboarding/PathSelection.tsx": {
-    "card": 1,
-    "modal": 0,
-    "badge": 0
   },
   "src/components/onboarding/QuickOnboarding.tsx": {
     "card": 4,
@@ -1055,7 +1018,7 @@
     "badge": 3
   },
   "src/components/sponsors/SlidingSponsorStrip.tsx": {
-    "card": 7,
+    "card": 5,
     "modal": 3,
     "badge": 2
   },
@@ -1203,11 +1166,6 @@
     "card": 2,
     "modal": 0,
     "badge": 1
-  },
-  "src/components/verification/verify-page/DocumentPreviewModal.tsx": {
-    "card": 1,
-    "modal": 0,
-    "badge": 0
   },
   "src/components/verification/verify-page/SearchPanel.tsx": {
     "card": 4,

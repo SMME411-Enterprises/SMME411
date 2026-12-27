@@ -16,6 +16,7 @@ import {
   Building
 } from 'lucide-react';
 import { useAuth } from '../../lib/AuthContext';
+import { Card } from '../ui/Card';
 import { useNavigate } from 'react-router-dom';
 
 interface PathSelectionProps {
@@ -85,7 +86,7 @@ export function PathSelection({ onSelectPath, currentPath, onGoogleSignUp }: Pat
   };
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 lg:p-8 space-y-8" id="path-selection-wizard">
+    <Card radius="3xl" padding="none" id="path-selection-wizard" className="p-6 lg:p-8 space-y-8">
       
       <div className="text-center space-y-2">
         <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-950 border border-slate-800 text-[10px] font-mono font-bold text-sky-400">
@@ -389,7 +390,7 @@ export function PathSelection({ onSelectPath, currentPath, onGoogleSignUp }: Pat
         </p>
       </div>
 
-    </div>
+    </Card>
   );
 }
 export default PathSelection;

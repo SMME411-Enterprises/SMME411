@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Shield, CheckCircle, AlertTriangle, RefreshCw, Lock } from 'lucide-react';
 import { supabase } from '@/lib/db/supabase';
+import { Card } from '@/components/ui/Card';
 
 interface ConsentRecord {
   id: string;
@@ -149,7 +150,7 @@ export default function POPIADashboard({ businessId }: POPIADashboardProps) {
   };
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 md:p-8 space-y-6 text-slate-100" id="popia-dashboard-root">
+    <Card radius="3xl" padding="none" id="popia-dashboard-root" className="p-6 md:p-8 space-y-6 text-slate-100">
       <div className="flex items-center gap-3 border-b border-slate-800 pb-5" id="popia-dashboard-header">
         <div className="p-3 bg-indigo-500/10 border border-indigo-500/20 rounded-2xl">
           <Shield className="w-6 h-6 text-indigo-400" />
@@ -249,6 +250,6 @@ export default function POPIADashboard({ businessId }: POPIADashboardProps) {
           </div>
         </div>
       </div>
-    </div>
+    </Card>
   );
 }

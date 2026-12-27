@@ -9,6 +9,7 @@ import React from 'react';
 import { X, FileText, Copy, Check, Download, FileSpreadsheet, Printer } from 'lucide-react';
 import { ModalShell } from '../../ui/ModalShell';
 import { StatusBadge } from '../../ui/StatusBadge';
+import { Card } from '../../ui/Card';
 
 interface BusinessPlanModalProps {
   isOpen: boolean;
@@ -139,7 +140,7 @@ export function BusinessPlanModal({
           <h3 className="text-sm font-extrabold text-white uppercase tracking-wide font-mono text-indigo-400 flex items-center gap-2">
             <span>2.</span> Financial Projections & Unit Economics
           </h3>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-slate-900 p-3 rounded-xl border border-slate-800 text-center">
+          <Card radius="xl" padding="none" className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-3 text-center">
             <div>
               <span className="text-[9px] text-slate-500 font-mono block">Selling Price</span>
               <span className="text-xs font-bold text-emerald-400 font-mono">R {unitSellingPrice}</span>
@@ -158,7 +159,7 @@ export function BusinessPlanModal({
               <span className="text-[9px] text-slate-500 font-mono block">Starting Capital</span>
               <span className="text-xs font-bold text-indigo-300 font-mono">{capitalAvailable}</span>
             </div>
-          </div>
+          </Card>
         </div>
 
         {/* Section 3 */}
@@ -189,7 +190,7 @@ export function BusinessPlanModal({
           </h3>
           <div className="space-y-2">
             {validationResult.steps?.map((step: string, i: number) => (
-              <div key={i} className="p-3 bg-slate-900 border border-slate-800 rounded-xl flex items-start gap-3">
+              <Card key={i} radius="xl" padding="none" className="p-3 flex items-start gap-3">
                 <span className="w-5 h-5 bg-indigo-600 text-white font-mono text-xs font-bold rounded-full flex items-center justify-center shrink-0">
                   {i + 1}
                 </span>
@@ -201,7 +202,7 @@ export function BusinessPlanModal({
                     </span>
                   )}
                 </div>
-              </div>
+              </Card>
             ))}
           </div>
         </div>

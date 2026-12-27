@@ -8,6 +8,7 @@ import {
   Tooltip,
   CartesianGrid
 } from 'recharts';
+import { Card } from '../ui/Card';
 
 export interface PredictionChartProps {
   title: string;
@@ -29,7 +30,7 @@ export function PredictionChart({ title, data, format, color = '#4F46E5' }: Pred
   };
 
   return (
-    <div className="bg-slate-900 rounded-xl p-6 border border-slate-800 shadow-sm flex flex-col justify-between">
+    <Card radius="xl" padding="none" className="p-6 shadow-sm flex flex-col justify-between">
       <div className="flex items-center justify-between mb-4">
         <h3 className="font-bold text-sm text-white light:text-slate-900">{title}</h3>
         <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-500">
@@ -67,7 +68,7 @@ export function PredictionChart({ title, data, format, color = '#4F46E5' }: Pred
         <span>Q4 Target: <strong className="text-slate-200">{formatValue(chartData[chartData.length - 1]?.value || 0)}</strong></span>
         <span>Scenario-scaled, not a measured confidence</span>
       </div>
-    </div>
+    </Card>
   );
 }
 
@@ -132,7 +133,7 @@ export function ScenarioPlanner({ scenario, predictions }: ScenarioPlannerProps)
   const current = scenarioNames[scenario] || scenarioNames.most_likely;
 
   return (
-    <div className="bg-slate-900 rounded-xl p-6 border border-slate-800 shadow-sm">
+    <Card radius="xl" padding="none" className="p-6 shadow-sm">
       <h3 className="font-bold text-base text-white light:text-slate-900 mb-2 flex items-center gap-2">
         <span>🔮</span> Strategic Scenario Assessment: {current.label}
       </h3>
@@ -152,6 +153,6 @@ export function ScenarioPlanner({ scenario, predictions }: ScenarioPlannerProps)
           <p className="text-slate-400">Scale verified supplier network and activate automated invoice tracking.</p>
         </div>
       </div>
-    </div>
+    </Card>
   );
 }

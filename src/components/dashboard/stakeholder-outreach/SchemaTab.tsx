@@ -121,7 +121,7 @@ export function SchemaTab({ leads, selectedLeadType, setSelectedLeadType, onRese
             {leads
               .filter(l => selectedLeadType === 'all' || l.type === selectedLeadType)
               .map((lead) => (
-                <div key={lead.id} className="p-3 bg-slate-900 rounded-xl border border-slate-800 flex items-start justify-between gap-3 text-xxs leading-normal">
+                <Card key={lead.id} radius="xl" padding="none" className="p-3 flex items-start justify-between gap-3 text-xxs leading-normal">
                   <div className="space-y-1 min-w-0">
                     <div className="flex items-center gap-1.5">
                       <span className="font-extrabold text-white truncate max-w-[150px] block">{lead.name}</span>
@@ -143,7 +143,7 @@ export function SchemaTab({ leads, selectedLeadType, setSelectedLeadType, onRese
                       {lead.consent ? '✓ POPIA OK' : '✕ Opted-Out'}
                     </span>
                   </div>
-                </div>
+                </Card>
               ))
             }
           </div>

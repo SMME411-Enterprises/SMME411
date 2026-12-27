@@ -16,6 +16,7 @@ import {
   AlertCircle
 } from 'lucide-react';
 import { CRMQuote } from '../../types/crm';
+import { Card } from '../ui/Card';
 
 interface CRMQuotesListProps {
   quotes: CRMQuote[];
@@ -64,7 +65,7 @@ export function CRMQuotesList({
   };
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-5">
+    <Card radius="2xl" padding="none" className="p-5 shadow-xl space-y-5">
       {/* Header */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
         <div>
@@ -203,6 +204,6 @@ export function CRMQuotesList({
           ))
         )}
       </div>
-    </div>
+    </Card>
   );
 }

@@ -71,7 +71,7 @@ export function DirectoryUpgrade({ currentTier = 'free', onUpgrade }: DirectoryU
   };
   
   return (
-    <div className="directory-upgrade border border-slate-800 bg-slate-900 p-6 md:p-8 rounded-3xl space-y-6 text-neutral-100 font-sans" id="directory-upgrade-panel">
+    <Card radius="3xl" padding="none" id="directory-upgrade-panel" className="directory-upgrade p-6 md:p-8 space-y-6 text-neutral-100 font-sans">
       <div className="text-center md:text-left space-y-1">
         <h2 className="text-xl md:text-2xl font-black uppercase tracking-tight flex items-center justify-center md:justify-start gap-1.5">
           <Sparkles className="w-5 h-5 text-amber-500 animate-spin" style={{ animationDuration: '6s' }} /> Upgrade Your Directory Listing
@@ -323,6 +323,6 @@ export function DirectoryUpgrade({ currentTier = 'free', onUpgrade }: DirectoryU
         )}
       </div>
 
-    </div>
+    </Card>
   );
 }

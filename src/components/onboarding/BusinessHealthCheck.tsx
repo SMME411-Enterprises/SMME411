@@ -93,7 +93,7 @@ export function BusinessHealthCheck({ businessId }: BusinessHealthCheckProps) {
   }
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl max-w-4xl mx-auto" id="business-health-check-container">
+    <Card radius="3xl" padding="none" id="business-health-check-container" className="p-6 sm:p-8 shadow-2xl max-w-4xl mx-auto">
       <div className="text-center mb-8">
         <div className="inline-flex items-center justify-center w-14 h-14 bg-indigo-500/10 rounded-2xl border border-indigo-500/20 mb-4">
           <Activity className="w-7 h-7 text-indigo-400" />
@@ -270,6 +270,6 @@ export function BusinessHealthCheck({ businessId }: BusinessHealthCheckProps) {
           <ArrowRight className="w-3.5 h-3.5" />
         </button>
       </div>
-    </div>
+    </Card>
   );
 }

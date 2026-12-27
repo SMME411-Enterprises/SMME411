@@ -136,7 +136,9 @@ export function DeployTab({
           </div>
 
           <div className="divide-y divide-slate-800 h-72 overflow-y-auto max-h-72 text-left pr-1 scrollbar-none font-mono text-[9px]">
-            {deploymentHistory.map(dh => (
+            {deploymentHistory.length === 0 ? (
+              <span className="text-slate-500">No deployments yet -- nothing has ever actually been deployed from this console.</span>
+            ) : deploymentHistory.map(dh => (
               <div key={dh.id} className="py-2.5 flex justify-between items-center bg-slate-950/20 p-2 rounded-xl mb-1.5 border border-slate-800/40">
                 <div>
                   <div className="flex items-center gap-1">
@@ -156,7 +158,7 @@ export function DeployTab({
           </div>
 
           <div className="text-[8px] text-slate-400 italic font-sans text-left leading-normal p-2 bg-slate-950 border border-slate-800 rounded-xl">
-            Rollbacks are automatically triggered by the DeploymentEngine back to the last stable snapshot in case of microservice build exceptions.
+            [SIMULATED] No real hosting platform is connected -- a failed step here logs a simulated rollback message only, nothing is actually rolled back.
           </div>
         </div>
 

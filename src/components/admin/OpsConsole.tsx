@@ -325,99 +325,92 @@ export function OpsConsole({ userId = 'admin1', triggerNotification: propTrigger
   const [pipelineRunning, setPipelineRunning] = useState(false);
   const [pipelineLogs, setPipelineLogs] = useState<string[]>([]);
   const [deploymentEnvironment, setDeploymentEnvironment] = useState<'staging' | 'production'>('production');
-  const [deploymentHistory, setDeploymentHistory] = useState([
-    { id: 'dep-1', version: '1.2.4', date: '2026-06-04 14:24', status: 'success', deployedBy: 'Coach Thokozani' },
-    { id: 'dep-2', version: '1.2.3', date: '2026-06-02 09:12', status: 'success', deployedBy: 'Sihle Ngcobo' },
-    { id: 'dep-3', version: '1.2.2', date: '2026-05-30 18:05', status: 'failed', deployedBy: 'Mbali Nkosi' },
-    { id: 'dep-4', version: '1.2.1', date: '2026-05-25 11:32', status: 'success', deployedBy: 'Sihle Ngcobo' }
-  ]);
+  // No real deploy-history source is wired up (see runOneClickDeployment below) --
+  // starts empty rather than seeded with invented past releases/people, matching
+  // the honest-empty-state pattern used by agentOpsLog/systemAlerts/pipelineLogs.
+  const [deploymentHistory, setDeploymentHistory] = useState<Array<{ id: string; version: string; date: string; status: string; deployedBy: string }>>([]);
 
-  const [allLogs, setAllLogs] = useState<LogEntry[]>([
-    { id: 'log-1', timestamp: '2026-06-04T19:05:12Z', level: 'info', source: 'REVENUE', message: 'Payfast transaction cleared: ORD-49219', metadata: { amount: 199, customer: 'Thabo Sithole', gateway: 'payfast' } },
-    { id: 'log-2', timestamp: '2026-06-04T19:03:44Z', level: 'warning', source: 'DUNNING', message: 'Ozow EFT settlement timed out. WhatsApp notification queued for Sipho Khumalo', metadata: { phone: '+27834921011', subId: 'SUB-9822' } },
-    { id: 'log-3', timestamp: '2026-06-04T18:45:00Z', level: 'info', source: 'AGENT_COMP', message: 'CIPC Name pre-qualification check complete for Gauteng applicant', metadata: { nameProposed: 'Dube Spaza Emporium', score: 98 } },
-    { id: 'log-4', timestamp: '2026-06-04T18:12:05Z', level: 'error', source: 'GATEWAY_API', message: 'Ozow webhook verification failed: Invalid secure site code signature key response', metadata: { error_code: '450_BAD_KEY', attempt: 1 } },
-    { id: 'log-5', timestamp: '2026-06-04T17:30:10Z', level: 'deploy', source: 'MAKE_SYNC', message: 'Scenario WHATSAPP_INBOUND_ROUTER version synced', metadata: { activeNodes: 14, sizeInBytes: 12050 } },
-    { id: 'log-6', timestamp: '2026-06-04T15:20:11Z', level: 'info', source: 'LEDGER_ENG', message: 'Recounting trust index scores for Ward 40 cooperative cluster', metadata: { clusterSize: 22 } },
-    { id: 'log-7', timestamp: '2026-06-04T12:00:00Z', level: 'error', source: 'CIPC_WORKER', message: 'Database query read lock error on enterprise registration registry lookup table', metadata: { sqlStatus: '42P01', relations: 'enterprise_cache' } }
-  ]);
+  // No real centralized log stream is wired up -- starts empty rather than
+  // seeded with invented transactions/customer names that looked like real
+  // production events.
+  const [allLogs, setAllLogs] = useState<LogEntry[]>([]);
 
-  // Settings Simulation State
+  // Settings Simulation State -- this is a local-only, in-browser-session
+  // sandbox (see SettingsTab.tsx's header comment), not a real secret store.
+  // Previously seeded with values shaped like real live keys (sk_live_...,
+  // wa_live_...), which a secret scanner (and a human skimming this panel)
+  // could easily mistake for an actual leaked credential. Obviously-fake
+  // placeholders instead.
   const [envVars, setEnvVars] = useState<Record<string, string>>({
-    SUPABASE_URL: 'https://township-trader-auth.supabase.co',
-    SUPABASE_ANON_KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSJ9...',
-    WHATSAPP_API_KEY: 'wa_live_securities_za_89421_key',
-    SENDGRID_API_KEY: 'SG.township_os_leads_sendgrid_908a2b5c',
-    STRIPE_SECRET_KEY: 'sk_live_stripe_clearing_key_unexposed',
-    OZOW_API_KEY: 'api_ozow_securities_key_fake'
+    SUPABASE_URL: '[SIMULATED -- not a real value]',
+    SUPABASE_ANON_KEY: '[SIMULATED -- not a real value]',
+    WHATSAPP_API_KEY: '[SIMULATED -- not a real value]',
+    SENDGRID_API_KEY: '[SIMULATED -- not a real value]',
+    STRIPE_SECRET_KEY: '[SIMULATED -- not a real value]',
+    OZOW_API_KEY: '[SIMULATED -- not a real value]'
   });
 
-  // Safe Terminal CLI State
+  // Safe Terminal CLI State -- no real shell/daemon behind this (see the
+  // per-command [reference output] labeling below). The boot banner
+  // previously claimed real daemon checks passed; it's a cosmetic demo
+  // splash, not a real boot sequence, so it says so.
   const [terminalInput, setTerminalInput] = useState('');
   const [terminalHistory, setTerminalHistory] = useState<string[]>([
-    "TraderOS v2.4.0-amd64 #1 SMP Soweto Core (compiled on Cape Town Cluster Node 3)",
-    "Initializing central process group and micro-agent routing matrix...",
-    "All daemon checks PASSED: SQLite memory engine running, Cache synchronized.",
-    "Type 'help' to view available operating system diagnostics commands.",
+    "[SIMULATED] Safe Terminal -- no real shell access. This is a scripted demo, not live system state.",
+    "Type 'help' to view available commands.",
     ""
   ]);
 
-  // Daemon Scheduler State
+  // Daemon Scheduler State -- there is no real backend cron/daemon runner
+  // behind any of these (see handleRunDaemon below), and they are unrelated
+  // to this app's actual scheduled jobs (.github/workflows/scheduled-jobs.yml).
+  // Previously seeded with invented lastRun timestamps and logs claiming
+  // specific real-sounding results (trader counts, rand amounts, bank syncs)
+  // that never happened -- [SIMULATED] history instead of fabricated history.
   const [daemonTasks, setDaemonTasks] = useState([
     {
       id: 'dt-1',
       name: 'Daily Outreach Broker Daemon',
-      description: 'Scores new prospective spazas and auto-dispatches welcoming PDF stakeholder manuals.',
+      description: 'Scores new prospective spazas and auto-dispatches welcoming PDF stakeholder manuals. [SIMULATED -- no real backend runner connected]',
       cron: '0 0 * * *',
       status: 'active',
-      lastRun: '2026-06-07 00:00:14',
-      nextRun: '2026-06-08 00:00:00',
-      avgDuration: '4.2s',
-      logs: [
-        '[00:00:14] Started outreach evaluation scan.',
-        '[00:00:15] Scored 4 new leads. Avg suitability matches: 82.5%',
-        '[00:00:17] Sent 3 WhatsApp playbooks, queued 1 Email packet. Completed.'
-      ]
+      lastRun: 'Never (no real runner connected)',
+      nextRun: 'N/A',
+      avgDuration: 'N/A',
+      logs: ['[SIMULATED] No real backend daemon/cron runner is connected -- this task has never actually executed.']
     },
     {
       id: 'dt-2',
       name: 'Weekly Zone Captain Commission Settlement',
-      description: 'Tabulates micro-agent sales volume across all active township wards and settles 3% B-BBEE commissions.',
+      description: 'Tabulates micro-agent sales volume across all active township wards and settles 3% B-BBEE commissions. [SIMULATED -- no real backend runner connected]',
       cron: '0 2 * * 0',
       status: 'active',
-      lastRun: '2026-06-07 02:00:03',
-      nextRun: '2026-06-14 02:00:00',
-      avgDuration: '1.8s',
-      logs: [
-        '[02:00:03] Recounted commissions for 412 registered traders.',
-        '[02:00:04] Transacted commission payouts of R45,200 to 14 active Zone Captains.',
-        '[02:00:05] Synced statements with TymeBank settlement ledger. Ready.'
-      ]
+      lastRun: 'Never (no real runner connected)',
+      nextRun: 'N/A',
+      avgDuration: 'N/A',
+      logs: ['[SIMULATED] No real backend daemon/cron runner is connected -- no commissions have ever actually been settled by this task.']
     },
     {
       id: 'dt-3',
       name: 'Ozow Micro-Ledger Payment Settlement Stream',
-      description: 'Continuously verifies unpaid spaza invoice tokens and moves statuses to Active.',
+      description: 'Continuously verifies unpaid spaza invoice tokens and moves statuses to Active. [SIMULATED -- no real backend runner connected]',
       cron: '*/5 * * * *',
       status: 'active',
-      lastRun: '2026-06-07 20:40:00',
-      nextRun: '2026-06-07 20:45:00',
-      avgDuration: '0.4s',
-      logs: [
-        '[20:40:00] Polling Ozow transaction gateway signatures...',
-        '[20:40:01] 0 pending payments detected inside lock buffer. Sleeping.'
-      ]
+      lastRun: 'Never (no real runner connected)',
+      nextRun: 'N/A',
+      avgDuration: 'N/A',
+      logs: ['[SIMULATED] No real backend daemon/cron runner is connected -- this task has never actually executed.']
     },
     {
       id: 'dt-4',
       name: 'Soweto Angel Syndicate Investment Matchmaker',
-      description: 'Funnels top 10% highest trust score informal traders directly into investor evaluation screens.',
+      description: 'Funnels top 10% highest trust score informal traders directly into investor evaluation screens. [SIMULATED -- no real backend runner connected]',
       cron: '0 12 * * *',
       status: 'suspended',
-      lastRun: '2026-06-06 12:00:05',
+      lastRun: 'Never (no real runner connected)',
       nextRun: 'Manual Trigger Only',
-      avgDuration: '2.5s',
-      logs: ['[Task suspended] Enable task to restore automatic matchmaking sync logs.']
+      avgDuration: 'N/A',
+      logs: ['[Task suspended] No real backend runner is connected -- enabling this task would not start any real matchmaking.']
     }
   ]);
 
@@ -520,12 +513,8 @@ export function OpsConsole({ userId = 'admin1', triggerNotification: propTrigger
       ];
     } else if (lowerCmd === 'env') {
       response = [
-        `SUPABASE_URL=${envVars.SUPABASE_URL}`,
-        `SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3... [MASKED]`,
-        `WHATSAPP_API_KEY=${envVars.WHATSAPP_API_KEY.substring(0, 12)}... [MASKED]`,
-        `SENDGRID_API_KEY=SG.township_os_leads_sendgrid... [MASKED]`,
-        `STRIPE_SECRET_KEY=sk_live_stripe_clearing_key... [MASKED]`,
-        `OZOW_API_KEY=api_ozow_securities_key... [MASKED]`,
+        "[SIMULATED -- not this container's real environment]",
+        ...Object.keys(envVars).map(key => `${key}=${envVars[key]}`),
         "PORT=3000",
         "HOST=0.0.0.0",
         "DISABLE_HMR=true"

@@ -28,8 +28,8 @@ export function SettingsTab({
 
       <div className="border-b border-slate-800 pb-4 flex justify-between items-center">
         <div className="space-y-1">
-          <h2 className="text-sm font-black text-slate-100 uppercase tracking-wider font-mono">Environment Configuration</h2>
-          <p className="text-xxs text-slate-400">Configure sensitive secrets and live system API credentials securely in sandbox runtime context.</p>
+          <h2 className="text-sm font-black text-slate-100 uppercase tracking-wider font-mono">Environment Configuration [SIMULATED]</h2>
+          <p className="text-xxs text-slate-400">Local, in-browser-session sandbox only -- not a real secret store. Values here are never read by, or written back to, the actual running app.</p>
         </div>
 
         <div className="flex gap-2 font-mono text-[9px]">

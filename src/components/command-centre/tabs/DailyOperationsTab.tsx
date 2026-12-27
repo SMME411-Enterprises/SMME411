@@ -7,6 +7,7 @@ import { QuickActions } from '@/components/command-centre/QuickActions';
 import { api } from '@/lib/api/APIClient';
 import type { CoachAlert } from '@/lib/coach/automatic-business-coach';
 import { AlertTriangle } from 'lucide-react';
+import { Card } from '@/components/ui/Card';
 
 const DEFAULT_CHECKLIST_LABELS = [
   'Review yesterday\'s sales/ledger entries',
@@ -194,30 +195,30 @@ export function DailyOperationsTab({ project }: { project: string }) {
 
       {/* Quick Stats */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <div className="bg-slate-900 rounded-xl border border-slate-800 shadow-sm p-4">
+        <Card radius="xl" padding="sm" className="shadow-sm">
           <div className="text-xs text-slate-400 font-semibold">Cash In (Today)</div>
           <div className="text-xl font-black text-emerald-400 light:text-emerald-600 mt-1">
             {loading ? '...' : `R${cashFlow.cashIn.toLocaleString()}`}
           </div>
-        </div>
-        <div className="bg-slate-900 rounded-xl border border-slate-800 shadow-sm p-4">
+        </Card>
+        <Card radius="xl" padding="sm" className="shadow-sm">
           <div className="text-xs text-slate-400 font-semibold">Cash Out (Today)</div>
           <div className="text-xl font-black text-rose-400 light:text-rose-600 mt-1">
             {loading ? '...' : `R${cashFlow.cashOut.toLocaleString()}`}
           </div>
-        </div>
-        <div className="bg-slate-900 rounded-xl border border-slate-800 shadow-sm p-4">
+        </Card>
+        <Card radius="xl" padding="sm" className="shadow-sm">
           <div className="text-xs text-slate-400 font-semibold">Net Position</div>
           <div className={`text-xl font-black mt-1 ${cashFlow.net >= 0 ? 'text-emerald-400 light:text-emerald-600' : 'text-rose-400 light:text-rose-600'}`}>
             {loading ? '...' : `R${cashFlow.net.toLocaleString()}`}
           </div>
-        </div>
-        <div className="bg-slate-900 rounded-xl border border-slate-800 shadow-sm p-4">
+        </Card>
+        <Card radius="xl" padding="sm" className="shadow-sm">
           <div className="text-xs text-slate-400 font-semibold">Entries Today</div>
           <div className="text-xl font-black text-amber-400 light:text-amber-600 mt-1">
             {loading ? '...' : cashFlow.entriesToday.toLocaleString()}
           </div>
-        </div>
+        </Card>
       </div>
 
       {/* Main Content */}
@@ -240,9 +241,9 @@ export function DailyOperationsTab({ project }: { project: string }) {
             <AlertsNotifications alerts={alerts} />
           ) : (
             !loading && (
-              <div className="bg-slate-900 rounded-xl p-6 border border-slate-800 shadow-sm text-xs text-slate-400">
+              <Card radius="xl" padding="md" className="shadow-sm text-xs text-slate-400">
                 No active alerts -- your revenue, inventory, and compliance checks came back clean.
-              </div>
+              </Card>
             )
           )}
         </div>

@@ -14,6 +14,7 @@ import {
   Sparkles
 } from 'lucide-react';
 import { CRMMetrics } from '../../types/crm';
+import { Card } from '../ui/Card';
 
 interface CRMStatsHeaderProps {
   metrics: CRMMetrics;
@@ -33,7 +34,7 @@ export function CRMStatsHeader({
   onExportData
 }: CRMStatsHeaderProps) {
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-5">
+    <Card radius="2xl" padding="none" className="p-5 shadow-xl space-y-5">
       {/* Top Banner & Action Row */}
       <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
         <div>
@@ -184,7 +185,7 @@ export function CRMStatsHeader({
           </div>
         </div>
       </div>
-    </div>
+    </Card>
   );
 }
 

@@ -8,6 +8,7 @@
 import React from 'react';
 import { Play, Check } from 'lucide-react';
 import { StatusBadge } from '../../ui/StatusBadge';
+import { Card } from '../../ui/Card';
 
 interface ScenariosTabProps {
   activeScenarioId: string;
@@ -107,7 +108,7 @@ export function ScenariosTab({ activeScenarioId, onSimulateScenario, logs }: Sce
           <div className="space-y-4">
             <span className="text-xxs text-indigo-400 font-mono font-bold block uppercase bg-indigo-500/10 px-2 py-1 rounded inline-block">Trigger: New Supplier Prospect Entry</span>
 
-            <div className="bg-slate-900 p-3.5 rounded-xl border border-slate-800 text-xs text-slate-300 space-y-2">
+            <Card radius="xl" padding="none" className="p-3.5 text-xs text-slate-300 space-y-2">
               <span className="text-teal-400 block font-bold font-mono text-xxs">AUTOMATED WORKFLOW CHECKLIST:</span>
               <div className="flex items-center gap-2">
                 <Check className="w-4 h-4 text-emerald-400" />
@@ -121,7 +122,7 @@ export function ScenariosTab({ activeScenarioId, onSimulateScenario, logs }: Sce
                 <Check className="w-4 h-4 text-emerald-400" />
                 <span>Schedule automated Mail dispatch interval constraints (e.g. CEO today, VP sales in 3 days).</span>
               </div>
-            </div>
+            </Card>
           </div>
         )}
 
@@ -129,10 +130,10 @@ export function ScenariosTab({ activeScenarioId, onSimulateScenario, logs }: Sce
           <div className="space-y-4 font-sans text-xs">
             <span className="text-xxs text-indigo-400 font-mono font-bold block uppercase bg-indigo-500/10 px-2 py-1 rounded inline-block">Trigger: Leaderboard order value limits exceeded</span>
             <p className="text-slate-300">We recruit our best-performing spaza buyers to act as local Ward Captains. Saves massive marketing costs by mobilizing localized street networks:</p>
-            <div className="bg-slate-900 p-3.5 rounded-xl border border-slate-800 space-y-2">
+            <Card radius="xl" padding="none" className="p-3.5 space-y-2">
               <span className="text-purple-400 font-mono text-[10px] block font-black">RECRUITMENT DRIP STATUS TRACKER:</span>
               <p className="text-xxs leading-relaxed">System logs continuous responses based on answers: If contact replies <b>"YES"</b> → auto-assign training course links. If candidate clicks <b>"NO"</b> → set safety lock cool-down 180 days.</p>
-            </div>
+            </Card>
           </div>
         )}
 
@@ -140,12 +141,12 @@ export function ScenariosTab({ activeScenarioId, onSimulateScenario, logs }: Sce
           <div className="space-y-4 text-xs">
             <span className="text-xxs text-amber-400 font-mono font-bold block uppercase bg-amber-500/10 px-2 py-1 rounded inline-block">Schedule: Monthly 1st at 09:00 SAST</span>
 
-            <div className="bg-slate-900 p-3.5 rounded-xl border border-slate-800 space-y-2">
+            <Card radius="xl" padding="none" className="p-3.5 space-y-2">
               <span className="text-amber-400 font-mono text-[9px] block">CRON DATABASE ROUTINE:</span>
               <p className="text-xxs text-slate-400 leading-normal">
                 Queries dynamic consolidated spaza transactions, calculates average co-op savings, stores structured results, feeds the LLM broker and delivers formatted updates directly to registered Seed Investor list.
               </p>
-            </div>
+            </Card>
           </div>
         )}
 
@@ -159,13 +160,13 @@ export function ScenariosTab({ activeScenarioId, onSimulateScenario, logs }: Sce
         {/* LIVE CONSOLE LOGS SUB-SECTION */}
         <div className="border-t border-slate-900 pt-4 space-y-2">
           <span className="text-[9px] uppercase font-black text-slate-500 font-mono tracking-widest block">Live Sandbox Console Output</span>
-          <div className="bg-slate-900 border border-slate-800 rounded-xl p-3.5 font-mono text-[9px] leading-relaxed max-h-[150px] overflow-y-auto text-slate-400 space-y-1 select-text">
+          <Card radius="xl" padding="none" className="p-3.5 font-mono text-[9px] leading-relaxed max-h-[150px] overflow-y-auto text-slate-400 space-y-1 select-text">
             {logs.slice(-6).map((logLine, idx) => (
               <div key={idx} className={`${logLine.includes('Successfully') || logLine.includes('Succeeded') ? 'text-emerald-400' : logLine.includes('❌') ? 'text-orange-400' : 'text-slate-400'}`}>
                 {logLine}
               </div>
             ))}
-          </div>
+          </Card>
         </div>
 
       </div>

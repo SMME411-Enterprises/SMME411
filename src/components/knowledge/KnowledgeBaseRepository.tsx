@@ -1,5 +1,6 @@
 // src/components/knowledge/KnowledgeBaseRepository.tsx
 import React, { useState, useEffect, useMemo } from 'react';
+import { Card } from '../ui/Card';
 import { 
   BookOpen, 
   Search, 
@@ -258,7 +259,7 @@ export function KnowledgeBaseRepository({ onAskAI, onNavigateToTab, initialSearc
   ];
 
   return (
-    <div id="knowledge-base-repository" className="bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-8 space-y-6 text-xs shadow-2xl relative overflow-hidden">
+    <Card id="knowledge-base-repository" radius="2xl" padding="none" className="p-5 sm:p-8 space-y-6 text-xs shadow-2xl relative">
       {/* Glow Header Background */}
       <div className="absolute top-0 right-0 w-80 h-80 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none" />
 
@@ -508,6 +509,6 @@ export function KnowledgeBaseRepository({ onAskAI, onNavigateToTab, initialSearc
           </div>
         </div>
       )}
-    </div>
+    </Card>
   );
 }

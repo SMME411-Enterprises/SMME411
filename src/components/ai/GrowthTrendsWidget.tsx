@@ -1,5 +1,6 @@
 // src/components/ai/GrowthTrendsWidget.tsx
 import React, { useState } from 'react';
+import { Card } from '../ui/Card';
 import { 
   TrendingUp, 
   ShieldCheck, 
@@ -224,7 +225,7 @@ export function GrowthTrendsWidget({
   };
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-7 space-y-6 text-xs shadow-2xl relative overflow-hidden">
+    <Card radius="2xl" padding="none" className="p-5 sm:p-7 space-y-6 text-xs shadow-2xl relative">
       {/* Subtle Glow backdrop */}
       <div className="absolute top-0 right-0 w-96 h-96 bg-indigo-600/10 rounded-full blur-3xl pointer-events-none" />
 
@@ -598,7 +599,7 @@ export function GrowthTrendsWidget({
           </div>
         </div>
       </div>
-    </div>
+    </Card>
   );
 }
 

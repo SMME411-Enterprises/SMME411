@@ -5,6 +5,7 @@
 // code/count/copy state comes from the parent.
 import React from 'react';
 import { Coins } from 'lucide-react';
+import { Card } from '../../ui/Card';
 
 interface ImpactTabProps {
   referralCode: string;
@@ -88,7 +89,7 @@ export function ImpactTab({ referralCode, referralCount, copiedReferral, setCopi
             </div>
           </div>
 
-          <div className="bg-slate-900 border border-slate-800 p-4 rounded-xl flex flex-col justify-between gap-3 text-xs font-sans text-center">
+          <Card radius="xl" padding="none" className="p-4 flex flex-col justify-between gap-3 text-xs font-sans text-center">
             <div className="space-y-1">
               <span className="text-[10px] uppercase font-bold text-slate-400 block">Your Referrals Logs</span>
               <div className="text-3xl font-black text-amber-500 font-mono pt-1 h-10">{referralCount}</div>
@@ -106,7 +107,7 @@ export function ImpactTab({ referralCode, referralCount, copiedReferral, setCopi
             >
               Withdraw to Wallet
             </button>
-          </div>
+          </Card>
         </div>
 
         {/* COMMUNITY WEEKLY CHALLENGES */}

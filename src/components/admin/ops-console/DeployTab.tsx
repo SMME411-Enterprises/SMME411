@@ -6,6 +6,7 @@
 // component is pure presentation.
 import React from 'react';
 import { Sliders, RefreshCw, Play } from 'lucide-react';
+import { Card } from '../../ui/Card';
 
 interface DeploymentHistoryEntry {
   id: string;
@@ -42,7 +43,7 @@ export function DeployTab({
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
 
         {/* Deploy Pipeline Launcher */}
-        <div className="lg:col-span-2 bg-slate-900 border border-slate-800 p-6 rounded-3xl space-y-6">
+        <Card radius="3xl" padding="none" className="lg:col-span-2 p-6 space-y-6">
 
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-4">
             <div className="space-y-1">
@@ -126,10 +127,10 @@ export function DeployTab({
             </div>
           </div>
 
-        </div>
+        </Card>
 
         {/* Deploy history (Part 2.1 specs) */}
-        <div className="bg-slate-900 border border-slate-800 p-5 rounded-3xl space-y-4 font-mono text-center flex flex-col justify-between">
+        <Card radius="3xl" padding="none" className="p-5 space-y-4 font-mono text-center flex flex-col justify-between">
           <div className="text-left">
             <h3 className="font-extrabold text-slate-100 text-xs uppercase tracking-wide">Historical deployments log (Sample)</h3>
             <span className="text-[9px] text-slate-500 block">Demo data -- not a real audit trail of system releases:</span>
@@ -158,7 +159,7 @@ export function DeployTab({
           <div className="text-[8px] text-slate-400 italic font-sans text-left leading-normal p-2 bg-slate-950 border border-slate-800 rounded-xl">
             Rollbacks are automatically triggered by the DeploymentEngine back to the last stable snapshot in case of microservice build exceptions.
           </div>
-        </div>
+        </Card>
 
       </div>
 

@@ -2,6 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import type { Briefing } from '../../lib/agents/executive-briefing';
 import { api } from '../../lib/api/APIClient';
+import { Card } from '../ui/Card';
 import { 
   TrendingUp, 
   TrendingDown, 
@@ -48,7 +49,7 @@ export function ExecutiveBusinessBriefing({ businessId = 'default-biz-id', onAct
 
   if (loading) {
     return (
-      <div className="max-w-2xl mx-auto p-6 bg-slate-900 border border-slate-800 rounded-2xl shadow-xl animate-pulse text-slate-100">
+      <Card radius="2xl" padding="md" className="max-w-2xl mx-auto shadow-xl animate-pulse text-slate-100">
         <div className="h-8 bg-slate-800 rounded w-2/3 mb-4"></div>
         <div className="h-4 bg-slate-800 rounded w-1/3 mb-6"></div>
         <div className="h-32 bg-slate-800 rounded-xl mb-6"></div>
@@ -57,13 +58,13 @@ export function ExecutiveBusinessBriefing({ businessId = 'default-biz-id', onAct
           <div className="h-24 bg-slate-800 rounded-xl"></div>
           <div className="h-24 bg-slate-800 rounded-xl"></div>
         </div>
-      </div>
+      </Card>
     );
   }
 
   if (!briefing) {
     return (
-      <div className="max-w-2xl mx-auto p-6 bg-slate-900 border border-slate-800 rounded-2xl text-center text-slate-300">
+      <Card radius="2xl" padding="md" className="max-w-2xl mx-auto text-center text-slate-300">
         <AlertCircle className="w-10 h-10 text-amber-400 mx-auto mb-3" />
         <p>Briefing data currently unavailable.</p>
         <button 
@@ -72,12 +73,12 @@ export function ExecutiveBusinessBriefing({ businessId = 'default-biz-id', onAct
         >
           Try Again
         </button>
-      </div>
+      </Card>
     );
   }
 
   return (
-    <div className="max-w-2xl mx-auto p-6 bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl text-slate-100">
+    <Card radius="2xl" padding="md" className="max-w-2xl mx-auto shadow-2xl text-slate-100">
       {/* Header & Greeting */}
       <div className="flex items-start justify-between mb-6">
         <div>
@@ -193,6 +194,6 @@ export function ExecutiveBusinessBriefing({ businessId = 'default-biz-id', onAct
           <span>Target deadline: Sunday</span>
         </div>
       </div>
-    </div>
+    </Card>
   );
 }

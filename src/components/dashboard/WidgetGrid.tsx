@@ -36,7 +36,7 @@ export function WidgetGrid({ widgets, onRemoveWidget, businessInfo, salesList, o
 
             <div className="h-full">
               <React.Suspense fallback={
-                <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 h-full flex flex-col justify-between animate-pulse">
+                <Card radius="xl" padding="none" className="p-5 h-full flex flex-col justify-between animate-pulse">
                   <div className="h-4 bg-slate-800 rounded w-1/3"></div>
                   <div className="space-y-3 py-4">
                     <div className="h-8 bg-slate-800 rounded w-1/2"></div>
@@ -44,7 +44,7 @@ export function WidgetGrid({ widgets, onRemoveWidget, businessInfo, salesList, o
                     <div className="h-4 bg-slate-800 rounded w-5/6"></div>
                   </div>
                   <div className="h-8 bg-slate-800 rounded w-1/4 mt-2"></div>
-                </div>
+                </Card>
               }>
                 <WidgetComponent 
                   businessInfo={businessInfo}

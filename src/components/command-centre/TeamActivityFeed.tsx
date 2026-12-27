@@ -1,5 +1,6 @@
 import React from 'react';
 import { MessageSquare, Clock, User } from 'lucide-react';
+import { Card } from '../ui/Card';
 
 export interface TeamActivity {
   id: number | string;
@@ -14,7 +15,7 @@ export interface TeamActivityFeedProps {
 
 export function TeamActivityFeed({ activities }: TeamActivityFeedProps) {
   return (
-    <div className="bg-slate-900 rounded-xl p-6 border border-slate-800 shadow-sm">
+    <Card radius="xl" padding="none" className="shadow-sm p-6">
       <div className="flex items-center justify-between mb-4">
         <h3 className="font-bold text-base text-white light:text-slate-900 flex items-center gap-2">
           <MessageSquare className="w-5 h-5 text-blue-500" />
@@ -45,6 +46,6 @@ export function TeamActivityFeed({ activities }: TeamActivityFeedProps) {
           </div>
         ))}
       </div>
-    </div>
+    </Card>
   );
 }

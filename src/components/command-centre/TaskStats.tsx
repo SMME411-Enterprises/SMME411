@@ -1,5 +1,6 @@
 import React from 'react';
 import { CheckCircle2, Clock, AlertTriangle, ListTodo, Flame } from 'lucide-react';
+import { Card } from '../ui/Card';
 
 export interface TaskStatsData {
   total: number;
@@ -16,45 +17,45 @@ export interface TaskStatsProps {
 export function TaskStats({ stats }: TaskStatsProps) {
   return (
     <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-      <div className="bg-slate-900 rounded-xl p-4 border border-slate-800 shadow-sm">
+      <Card radius="xl" padding="none" className="shadow-sm p-4">
         <div className="flex items-center justify-between">
           <span className="text-xs text-slate-400">Total Tasks</span>
           <ListTodo className="w-4 h-4 text-blue-500" />
         </div>
         <span className="text-xl font-bold text-white light:text-slate-900 mt-1 block">{stats.total}</span>
-      </div>
+      </Card>
 
-      <div className="bg-slate-900 rounded-xl p-4 border border-slate-800 shadow-sm">
+      <Card radius="xl" padding="none" className="shadow-sm p-4">
         <div className="flex items-center justify-between">
           <span className="text-xs text-slate-400">Pending</span>
           <Clock className="w-4 h-4 text-amber-500" />
         </div>
         <span className="text-xl font-bold text-amber-400 light:text-amber-600 mt-1 block">{stats.pending}</span>
-      </div>
+      </Card>
 
-      <div className="bg-slate-900 rounded-xl p-4 border border-slate-800 shadow-sm">
+      <Card radius="xl" padding="none" className="shadow-sm p-4">
         <div className="flex items-center justify-between">
           <span className="text-xs text-slate-400">In Progress</span>
           <Clock className="w-4 h-4 text-blue-500" />
         </div>
         <span className="text-xl font-bold text-blue-400 light:text-blue-600 mt-1 block">{stats.inProgress}</span>
-      </div>
+      </Card>
 
-      <div className="bg-slate-900 rounded-xl p-4 border border-slate-800 shadow-sm">
+      <Card radius="xl" padding="none" className="shadow-sm p-4">
         <div className="flex items-center justify-between">
           <span className="text-xs text-slate-400">Completed</span>
           <CheckCircle2 className="w-4 h-4 text-emerald-500" />
         </div>
         <span className="text-xl font-bold text-emerald-400 light:text-emerald-600 mt-1 block">{stats.completed}</span>
-      </div>
+      </Card>
 
-      <div className="bg-slate-900 rounded-xl p-4 border border-slate-800 shadow-sm">
+      <Card radius="xl" padding="none" className="shadow-sm p-4">
         <div className="flex items-center justify-between">
           <span className="text-xs text-slate-400">High Priority</span>
           <Flame className="w-4 h-4 text-rose-500" />
         </div>
         <span className="text-xl font-bold text-rose-400 light:text-rose-600 mt-1 block">{stats.highPriority}</span>
-      </div>
+      </Card>
     </div>
   );
 }

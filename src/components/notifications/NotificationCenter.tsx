@@ -1,5 +1,6 @@
 import React from 'react';
 import { AlertCircle, CheckCircle2, ShieldCheck, Mail, Clipboard, ArrowRight } from 'lucide-react';
+import { Card } from '../ui/Card';
 
 export interface NotificationItem {
   id: string;
@@ -16,7 +17,7 @@ interface NotificationCenterProps {
 
 export default function NotificationCenter({ notifications, onClearNotification }: NotificationCenterProps) {
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4" id="notifications-sidebar-card">
+    <Card radius="2xl" padding="none" id="notifications-sidebar-card" className="p-5 shadow-xl space-y-4">
       <div className="flex justify-between items-center border-b border-slate-800 pb-3">
         <h3 className="font-extrabold text-slate-100 text-base">Municipal & Partner Notifications</h3>
         <span className="text-[10px] bg-slate-800 text-slate-300 font-mono px-2 py-0.5 rounded border border-slate-700">
@@ -64,6 +65,6 @@ export default function NotificationCenter({ notifications, onClearNotification 
           })
         )}
       </div>
-    </div>
+    </Card>
   );
 }

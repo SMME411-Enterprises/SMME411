@@ -1,5 +1,6 @@
 import React from 'react';
 import { TrendingUp, TrendingDown } from 'lucide-react';
+import { Card } from '../ui/Card';
 
 export interface KpiCardProps {
   title: string;
@@ -14,7 +15,7 @@ export function KpiCard({ title, value, target, change, icon, description }: Kpi
   const isPositive = (change ?? 0) >= 0;
 
   return (
-    <div className="bg-slate-900 rounded-xl p-5 border border-slate-800 shadow-sm hover:shadow-md transition-shadow">
+    <Card radius="xl" padding="none" className="shadow-sm p-5 hover:shadow-md transition-shadow">
       <div className="flex items-center justify-between">
         <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">{title}</span>
         {icon && (
@@ -52,6 +53,6 @@ export function KpiCard({ title, value, target, change, icon, description }: Kpi
       {description && (
         <p className="mt-1 text-[11px] text-slate-500">{description}</p>
       )}
-    </div>
+    </Card>
   );
 }

@@ -1,6 +1,7 @@
 import React from 'react';
 import { FileText, FolderArchive, ArrowUpRight } from 'lucide-react';
 import { FileRecord } from './FileManager';
+import { Card } from '../ui/Card';
 
 export interface RecentFilesProps {
   files: FileRecord[];
@@ -8,7 +9,7 @@ export interface RecentFilesProps {
 
 export function RecentFiles({ files }: RecentFilesProps) {
   return (
-    <div className="bg-slate-900 rounded-xl p-5 border border-slate-800 shadow-sm">
+    <Card radius="xl" padding="none" className="shadow-sm p-5">
       <div className="flex items-center justify-between mb-3">
         <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
           <FolderArchive className="w-4 h-4 text-blue-500" />
@@ -31,6 +32,6 @@ export function RecentFiles({ files }: RecentFilesProps) {
           </div>
         ))}
       </div>
-    </div>
+    </Card>
   );
 }

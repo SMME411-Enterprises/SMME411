@@ -1,6 +1,7 @@
 // src/components/dashboard/widgets/CertificatesWidget.tsx
 import React from 'react';
 import { Award, Download } from 'lucide-react';
+import { Card } from '../../ui/Card';
 
 interface WidgetProps {
   onAction?: (actionName: string) => void;
@@ -14,7 +15,7 @@ export function CertificatesWidget({ onAction }: WidgetProps) {
   ];
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-lg h-full flex flex-col justify-between">
+    <Card radius="xl" padding="none" className="p-5 shadow-lg h-full flex flex-col justify-between">
       <div>
         <div className="flex items-center justify-between mb-4">
           <span className="text-[10px] font-mono text-indigo-400 uppercase tracking-widest font-bold">Certificates</span>
@@ -48,7 +49,7 @@ export function CertificatesWidget({ onAction }: WidgetProps) {
           </button>
         )}
       </div>
-    </div>
+    </Card>
   );
 }
 

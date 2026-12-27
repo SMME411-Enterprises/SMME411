@@ -11,6 +11,7 @@ import { useNavigate } from 'react-router-dom';
 import { ShieldAlert } from 'lucide-react';
 import { useAuth } from '../../lib/AuthContext';
 import type { UserRole } from '../../types';
+import { Card } from '../ui/Card';
 
 interface RequireSignedInProps {
   children: React.ReactNode;
@@ -36,7 +37,7 @@ export function RequireSignedIn({ children, allowedRoles, title, description }: 
   if (!authorized) {
     return (
       <div className="min-h-screen bg-slate-950 flex items-center justify-center p-6">
-        <div className="max-w-md w-full bg-slate-900 border border-slate-800 rounded-3xl p-8 text-center space-y-5 animate-fade-in">
+        <Card radius="3xl" padding="none" className="max-w-md w-full p-8 text-center space-y-5 animate-fade-in">
           <div className="w-14 h-14 bg-rose-500/10 rounded-2xl flex items-center justify-center mx-auto text-rose-400">
             <ShieldAlert className="w-7 h-7" />
           </div>
@@ -54,7 +55,7 @@ export function RequireSignedIn({ children, allowedRoles, title, description }: 
           >
             {!user ? 'Go to Sign In' : 'Back to Home'}
           </button>
-        </div>
+        </Card>
       </div>
     );
   }

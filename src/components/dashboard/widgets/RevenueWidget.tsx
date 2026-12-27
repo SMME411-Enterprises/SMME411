@@ -2,6 +2,7 @@
 import React from 'react';
 import { Landmark, ArrowUpRight } from 'lucide-react';
 import { SaleItem } from '../../../types';
+import { Card } from '../../ui/Card';
 
 interface WidgetProps {
   salesList?: SaleItem[];
@@ -13,7 +14,7 @@ export function RevenueWidget({ salesList = [], onAction }: WidgetProps) {
   const displayVal = totalSalesVal > 0 ? totalSalesVal : 12450.50;
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-lg h-full flex flex-col justify-between">
+    <Card radius="xl" padding="none" className="p-5 shadow-lg h-full flex flex-col justify-between">
       <div>
         <div className="flex items-center justify-between mb-4">
           <span className="text-[10px] font-mono text-indigo-400 uppercase tracking-widest font-bold">Revenue Insights</span>
@@ -43,7 +44,7 @@ export function RevenueWidget({ salesList = [], onAction }: WidgetProps) {
           </button>
         )}
       </div>
-    </div>
+    </Card>
   );
 }
 

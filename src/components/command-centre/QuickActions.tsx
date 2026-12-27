@@ -1,6 +1,7 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Zap, RefreshCw, Smartphone, ShieldCheck } from 'lucide-react';
+import { Card } from '../ui/Card';
 
 export interface QuickActionsProps {
   onRefreshAlerts?: () => void;
@@ -11,7 +12,7 @@ export function QuickActions({ onRefreshAlerts, refreshingAlerts }: QuickActions
   const navigate = useNavigate();
 
   return (
-    <div className="bg-slate-900 rounded-xl p-5 border border-slate-800 shadow-sm mb-6">
+    <Card radius="xl" padding="none" className="shadow-sm p-5 mb-6">
       <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3 flex items-center gap-1.5">
         <Zap className="w-4 h-4 text-amber-500" />
         Quick Actions
@@ -46,6 +47,6 @@ export function QuickActions({ onRefreshAlerts, refreshingAlerts }: QuickActions
           Open Banking & Verification
         </button>
       </div>
-    </div>
+    </Card>
   );
 }

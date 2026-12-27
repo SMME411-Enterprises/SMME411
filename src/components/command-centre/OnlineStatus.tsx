@@ -1,6 +1,7 @@
 import React from 'react';
 import { Users } from 'lucide-react';
 import { TeamMember } from './TeamDirectory';
+import { Card } from '../ui/Card';
 
 export interface OnlineStatusProps {
   members: TeamMember[];
@@ -10,7 +11,7 @@ export function OnlineStatus({ members }: OnlineStatusProps) {
   const onlineCount = members.filter(m => m.status === 'online').length;
 
   return (
-    <div className="bg-slate-900 rounded-xl p-5 border border-slate-800 shadow-sm mb-6">
+    <Card radius="xl" padding="none" className="shadow-sm p-5 mb-6">
       <div className="flex items-center justify-between mb-3">
         <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
           <Users className="w-4 h-4 text-emerald-500" />
@@ -40,6 +41,6 @@ export function OnlineStatus({ members }: OnlineStatusProps) {
           </div>
         ))}
       </div>
-    </div>
+    </Card>
   );
 }

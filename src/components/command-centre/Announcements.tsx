@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Megaphone, Plus, Calendar } from 'lucide-react';
+import { Card } from '../ui/Card';
 
 export function Announcements() {
   const [announcements, setAnnouncements] = useState([
@@ -13,7 +14,7 @@ export function Announcements() {
   ]);
 
   return (
-    <div className="bg-slate-900 rounded-xl p-6 border border-slate-800 shadow-sm">
+    <Card radius="xl" padding="none" className="shadow-sm p-6">
       <div className="flex items-center justify-between mb-4">
         <h3 className="font-bold text-base text-slate-100 flex items-center gap-2">
           <Megaphone className="w-5 h-5 text-amber-500" />
@@ -62,6 +63,6 @@ export function Announcements() {
           </div>
         ))}
       </div>
-    </div>
+    </Card>
   );
 }

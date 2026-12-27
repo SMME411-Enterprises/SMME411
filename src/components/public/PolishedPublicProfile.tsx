@@ -54,7 +54,7 @@ export function PolishedPublicProfile({
   return (
     <div className="max-w-4xl mx-auto p-4 sm:p-6 space-y-6">
       {/* Header - LinkedIn & Corporate Style */}
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 sm:p-8 shadow-xl">
+      <Card radius="2xl" padding="none" className="p-6 sm:p-8 shadow-xl">
         <div className="flex flex-col sm:flex-row items-start gap-6">
           <div className="w-24 h-24 rounded-2xl bg-gradient-to-tr from-indigo-600 to-indigo-900 border border-indigo-400/30 flex items-center justify-center text-3xl font-black text-white shadow-xl shrink-0">
             GST
@@ -94,11 +94,11 @@ export function PolishedPublicProfile({
             </div>
           </div>
         </div>
-      </div>
+      </Card>
 
       {/* Grid - Google Business Style Verification Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
+        <Card radius="2xl" padding="none" className="p-5 space-y-3">
           <div className="text-xs font-mono font-bold text-slate-400 uppercase tracking-widest">
             Identity & Compliance
           </div>
@@ -114,9 +114,9 @@ export function PolishedPublicProfile({
               </div>
             ))}
           </div>
-        </div>
+        </Card>
 
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
+        <Card radius="2xl" padding="none" className="p-5 space-y-3">
           <div className="text-xs font-mono font-bold text-slate-400 uppercase tracking-widest">
             Certificates & Badges
           </div>
@@ -131,9 +131,9 @@ export function PolishedPublicProfile({
               <ExternalLink className="w-4 h-4" /> Municipal Trading Permit
             </div>
           </div>
-        </div>
+        </Card>
 
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
+        <Card radius="2xl" padding="none" className="p-5 space-y-3">
           <div className="text-xs font-mono font-bold text-slate-400 uppercase tracking-widest">
             Verified Contact & Premises
           </div>
@@ -148,7 +148,7 @@ export function PolishedPublicProfile({
               <Phone className="w-4 h-4 text-slate-400 shrink-0" /> {business.phone}
             </div>
           </div>
-        </div>
+        </Card>
       </div>
 
       {/* Business Passport - Moody's Credit Rating Style */}

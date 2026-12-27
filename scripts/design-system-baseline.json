@@ -219,11 +219,6 @@
     "modal": 0,
     "badge": 0
   },
-  "src/components/agent/RecentScanAuditTable.tsx": {
-    "card": 1,
-    "modal": 0,
-    "badge": 0
-  },
   "src/components/agent/ShiftProductivityCard.tsx": {
     "card": 8,
     "modal": 0,

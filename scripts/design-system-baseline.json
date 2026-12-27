@@ -115,7 +115,7 @@
     "badge": 0
   },
   "src/components/admin/ops-console/DeployTab.tsx": {
-    "card": 7,
+    "card": 2,
     "modal": 0,
     "badge": 0
   },
@@ -375,7 +375,7 @@
     "badge": 0
   },
   "src/components/command-centre/CreateTaskModal.tsx": {
-    "card": 2,
+    "card": 0,
     "modal": 1,
     "badge": 0
   },
@@ -426,11 +426,6 @@
   },
   "src/components/command-centre/OnlineStatus.tsx": {
     "card": 1,
-    "modal": 0,
-    "badge": 0
-  },
-  "src/components/command-centre/PredictionChart.tsx": {
-    "card": 2,
     "modal": 0,
     "badge": 0
   },
@@ -729,18 +724,8 @@
     "modal": 0,
     "badge": 0
   },
-  "src/components/dashboard/stakeholder-outreach/SchemaTab.tsx": {
-    "card": 2,
-    "modal": 0,
-    "badge": 0
-  },
   "src/components/dashboard/stakeholder-outreach/TerminalTab.tsx": {
     "card": 3,
-    "modal": 0,
-    "badge": 0
-  },
-  "src/components/dashboard/supplier-network/ImpactTab.tsx": {
-    "card": 2,
     "modal": 0,
     "badge": 0
   },
@@ -905,7 +890,7 @@
     "badge": 0
   },
   "src/components/home/FAQSection.tsx": {
-    "card": 5,
+    "card": 3,
     "modal": 0,
     "badge": 4
   },

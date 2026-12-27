@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { HelpCircle, ChevronDown, ChevronUp, Shield, Coins, Clock, BookOpen, Search, X } from 'lucide-react';
+import { Card } from '../ui/Card';
 
 interface FAQItem {
   id: string;
@@ -145,7 +146,7 @@ export function FAQSection() {
               );
             })
           ) : (
-            <div className="text-center py-8 bg-slate-900 border border-slate-800 rounded-2xl space-y-2">
+            <Card radius="2xl" padding="none" className="text-center py-8 space-y-2">
               <p className="text-sm font-extrabold text-slate-300">No matching questions found</p>
               <p className="text-xs text-slate-500">Try searching with other keywords like "onboarding", "compliance", "score", or "ledger".</p>
               <button
@@ -154,7 +155,7 @@ export function FAQSection() {
               >
                 Reset Search
               </button>
-            </div>
+            </Card>
           )}
         </div>
       </div>

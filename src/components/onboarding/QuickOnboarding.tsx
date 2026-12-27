@@ -2,6 +2,7 @@
 import React from 'react';
 import { CheckCircle2, Circle, ArrowRight, Clock, Award, ShieldCheck } from 'lucide-react';
 import type { BusinessInfo } from '../../types';
+import { Card } from '../ui/Card';
 
 interface QuickOnboardingProps {
   onNavigateToTab?: (tab: string) => void;
@@ -98,7 +99,7 @@ export function QuickOnboarding({ onNavigateToTab, triggerNotification, business
   };
 
   return (
-    <div className="max-w-3xl mx-auto p-6 bg-slate-900 border border-slate-800 rounded-2xl shadow-xl mt-6">
+    <Card radius="2xl" padding="md" className="max-w-3xl mx-auto shadow-xl mt-6">
       <div className="flex items-center justify-between border-b border-slate-800 pb-4 mb-6">
         <div>
           <h1 className="text-xl font-black text-slate-100 flex items-center gap-2">
@@ -161,7 +162,7 @@ export function QuickOnboarding({ onNavigateToTab, triggerNotification, business
           <strong className="text-slate-200">Trust Guarantee:</strong> SMME411 operates on an encrypted Trust System. All identity checks, banking summaries, and CIPC files remain strictly confidential and are only shared with verified funding partners at your discretion.
         </p>
       </div>
-    </div>
+    </Card>
   );
 }
 

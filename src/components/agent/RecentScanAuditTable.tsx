@@ -15,6 +15,7 @@ import {
   ExternalLink 
 } from 'lucide-react';
 import { NfcAuditEvent } from './NfcComplianceAuditTrail';
+import { Card } from '../ui/Card';
 
 export interface RecentScanAuditTableProps {
   auditTrail: NfcAuditEvent[];
@@ -41,7 +42,7 @@ export function RecentScanAuditTable({ auditTrail, onOpenScannerModal }: RecentS
   };
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4 font-mono shadow-xl">
+    <Card radius="2xl" padding="none" className="p-5 space-y-4 font-mono shadow-xl">
       {/* Table Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-3">
         <div>
@@ -245,6 +246,6 @@ export function RecentScanAuditTable({ auditTrail, onOpenScannerModal }: RecentS
           </tbody>
         </table>
       </div>
-    </div>
+    </Card>
   );
 }

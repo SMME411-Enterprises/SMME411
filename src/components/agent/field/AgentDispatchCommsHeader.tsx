@@ -4,8 +4,9 @@ import {
   Radio, 
   Activity, 
   Volume2, 
-  Mic 
+  Mic
 } from 'lucide-react';
+import { Card } from '../../ui/Card';
 
 export interface DispatchAlert {
   id: number | string;
@@ -184,7 +185,7 @@ export function AgentDispatchCommsHeader({
               </span>
             </div>
             
-            <div className="bg-slate-900 border border-slate-800 rounded-xl p-3 flex flex-col items-center justify-center min-h-[5rem] space-y-2 relative overflow-hidden">
+            <Card radius="xl" padding="none" className="p-3 flex flex-col items-center justify-center min-h-[5rem] space-y-2 relative overflow-hidden">
               {isPttRecording ? (
                 <>
                   <div className="flex items-end justify-center gap-1 w-full h-8 px-4 z-10">
@@ -208,7 +209,7 @@ export function AgentDispatchCommsHeader({
                   </span>
                 </>
               )}
-            </div>
+            </Card>
 
             <div className="flex items-center gap-3">
               <button

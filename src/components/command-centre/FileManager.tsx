@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { FileText, Download, Upload, Trash2, Search, FileSpreadsheet, FileCode } from 'lucide-react';
+import { Card } from '../ui/Card';
 
 export interface FileRecord {
   id: number | string;
@@ -31,7 +32,7 @@ export function FileManager({ files, onUpload }: FileManagerProps) {
   };
 
   return (
-    <div className="bg-slate-900 rounded-xl p-6 border border-slate-800 shadow-sm">
+    <Card radius="xl" padding="none" className="shadow-sm p-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
         <div>
           <h3 className="font-bold text-base text-slate-100">Project Files & Docs</h3>
@@ -102,6 +103,6 @@ export function FileManager({ files, onUpload }: FileManagerProps) {
           </div>
         ))}
       </div>
-    </div>
+    </Card>
   );
 }

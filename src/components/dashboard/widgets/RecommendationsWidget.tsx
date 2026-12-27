@@ -13,6 +13,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Lightbulb, ArrowUpRight, RefreshCw } from 'lucide-react';
 import { api } from '../../../lib/api/APIClient';
 import type { CoachAlert } from '../../../lib/coach/automatic-business-coach';
+import { Card } from '../../ui/Card';
 
 interface WidgetProps {
   businessInfo?: { id?: string };
@@ -47,7 +48,7 @@ export function RecommendationsWidget({ businessInfo, onAction }: WidgetProps) {
   }, [fetchAlerts]);
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-lg h-full flex flex-col justify-between">
+    <Card radius="xl" padding="none" className="p-5 shadow-lg h-full flex flex-col justify-between">
       <div>
         <div className="flex items-center justify-between mb-4">
           <span className="text-[10px] font-mono text-indigo-400 uppercase tracking-widest font-bold">Recommendations</span>
@@ -86,7 +87,7 @@ export function RecommendationsWidget({ businessInfo, onAction }: WidgetProps) {
         <span className="text-[10px] text-indigo-400 font-semibold">Ready to scale?</span>
         <span className="text-[10px] text-slate-500">{alerts.length} recommended item{alerts.length === 1 ? '' : 's'}</span>
       </div>
-    </div>
+    </Card>
   );
 }
 

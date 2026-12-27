@@ -5,6 +5,7 @@
 // sandbox (see the parent's handleUpdateEnvVar comment) -- not a real
 // secret store. Import/export/update handlers stay in the parent.
 import React from 'react';
+import { Card } from '../../ui/Card';
 
 interface SettingsTabProps {
   envVars: Record<string, string>;
@@ -57,7 +58,7 @@ export function SettingsTab({
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 font-mono text-xxs">
         {Object.entries(envVars).map(([key, val]) => (
-          <div key={key} className="bg-slate-900 border border-slate-800 p-4 rounded-2xl space-y-2.5">
+          <Card key={key} radius="2xl" padding="none" className="p-4 space-y-2.5">
             <label className="block text-[9px] uppercase tracking-wider text-slate-400 font-black">{key}</label>
             <div className="flex gap-2">
               <input
@@ -76,7 +77,7 @@ export function SettingsTab({
                 SAVE
               </button>
             </div>
-          </div>
+          </Card>
         ))}
       </div>
 

@@ -1,5 +1,6 @@
 import React from 'react';
 import { Layers, ArrowUpRight, Clock, CheckCircle2 } from 'lucide-react';
+import { Card } from '../ui/Card';
 
 export interface ProjectItem {
   id: number | string;
@@ -15,7 +16,7 @@ export interface ProjectTrackerProps {
 
 export function ProjectTracker({ projects }: ProjectTrackerProps) {
   return (
-    <div className="bg-slate-900 rounded-xl p-6 border border-slate-800 shadow-sm h-full flex flex-col justify-between">
+    <Card radius="xl" padding="none" className="shadow-sm p-6 h-full flex flex-col justify-between">
       <div className="flex items-center justify-between mb-4">
         <div>
           <h3 className="font-bold text-base text-white light:text-slate-900">Active Projects</h3>
@@ -64,6 +65,6 @@ export function ProjectTracker({ projects }: ProjectTrackerProps) {
           );
         })}
       </div>
-    </div>
+    </Card>
   );
 }

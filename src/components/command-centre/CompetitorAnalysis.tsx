@@ -1,5 +1,6 @@
 import React from 'react';
 import { Target, ShieldAlert } from 'lucide-react';
+import { Card } from '../ui/Card';
 
 export interface Competitor {
   name: string;
@@ -14,7 +15,7 @@ export interface CompetitorAnalysisProps {
 
 export function CompetitorAnalysis({ competitors }: CompetitorAnalysisProps) {
   return (
-    <div className="bg-slate-900 rounded-xl p-6 border border-slate-800 shadow-sm flex flex-col justify-between">
+    <Card radius="xl" padding="none" className="shadow-sm p-6 flex flex-col justify-between">
       <div className="flex items-center justify-between mb-2">
         <h3 className="font-bold text-base text-slate-100">Competitive Landscape Matrix</h3>
         <Target className="w-5 h-5 text-indigo-500" />
@@ -78,6 +79,6 @@ export function CompetitorAnalysis({ competitors }: CompetitorAnalysisProps) {
           );
         })}
       </div>
-    </div>
+    </Card>
   );
 }

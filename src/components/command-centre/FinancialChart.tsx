@@ -9,6 +9,7 @@ import {
   Legend,
   CartesianGrid
 } from 'recharts';
+import { Card } from '../ui/Card';
 
 export interface FinancialDataPoint {
   month: string;
@@ -24,7 +25,7 @@ export interface FinancialChartProps {
 
 export function FinancialChart({ data, title = 'Financial Overview' }: FinancialChartProps) {
   return (
-    <div className="bg-slate-900 rounded-xl p-6 border border-slate-800 shadow-sm h-full flex flex-col justify-between">
+    <Card radius="xl" padding="none" className="shadow-sm p-6 h-full flex flex-col justify-between">
       <div className="flex items-center justify-between mb-4">
         <div>
           <h3 className="font-bold text-base text-slate-100">{title}</h3>
@@ -84,6 +85,6 @@ export function FinancialChart({ data, title = 'Financial Overview' }: Financial
           </AreaChart>
         </ResponsiveContainer>
       </div>
-    </div>
+    </Card>
   );
 }

@@ -1,5 +1,6 @@
 import React from 'react';
 import { CheckCircle2, Clock, Flame, Calendar, Tag, User } from 'lucide-react';
+import { Card } from '../ui/Card';
 
 export interface TaskItem {
   id: number | string;
@@ -20,15 +21,15 @@ export interface TaskListProps {
 export function TaskList({ tasks, onToggleStatus }: TaskListProps) {
   if (tasks.length === 0) {
     return (
-      <div className="bg-slate-900 rounded-xl p-12 text-center border border-slate-800">
+      <Card radius="xl" padding="none" className="p-12 text-center">
         <p className="text-sm font-semibold text-slate-300">No tasks match current filter criteria</p>
         <p className="text-xs text-slate-400 mt-1">Adjust filters or create a new task</p>
-      </div>
+      </Card>
     );
   }
 
   return (
-    <div className="bg-slate-900 rounded-xl border border-slate-800 divide-y divide-slate-800 shadow-sm overflow-hidden">
+    <Card radius="xl" padding="none" className="divide-y divide-slate-800 shadow-sm">
       {tasks.map((task) => (
         <div
           key={task.id}
@@ -101,6 +102,6 @@ export function TaskList({ tasks, onToggleStatus }: TaskListProps) {
           </div>
         </div>
       ))}
-    </div>
+    </Card>
   );
 }

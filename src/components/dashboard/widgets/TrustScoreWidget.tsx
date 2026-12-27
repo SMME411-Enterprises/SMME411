@@ -1,6 +1,7 @@
 // src/components/dashboard/widgets/TrustScoreWidget.tsx
 import React from 'react';
 import { Shield, Award, CheckCircle2, Circle } from 'lucide-react';
+import { Card } from '../../ui/Card';
 import { BusinessInfo } from '../../../types';
 import { isCipcVerified, isSarsActive } from '../../../lib/compliance/complianceStatus';
 import { getTrustTier, type TrustTierId } from '../../../lib/score/trustScale';
@@ -39,7 +40,7 @@ export function TrustScoreWidget({ businessInfo, onAction }: WidgetProps) {
   const verifiedCount = checks.filter((c) => c.done).length;
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-lg h-full flex flex-col justify-between">
+    <Card radius="xl" padding="none" className="p-5 shadow-lg h-full flex flex-col justify-between">
       <div>
         <div className="flex items-center justify-between mb-4">
           <span className="text-[10px] font-mono text-indigo-400 uppercase tracking-widest font-bold">Trust System</span>
@@ -85,7 +86,7 @@ export function TrustScoreWidget({ businessInfo, onAction }: WidgetProps) {
           </button>
         )}
       </div>
-    </div>
+    </Card>
   );
 }
 

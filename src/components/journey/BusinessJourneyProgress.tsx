@@ -1,6 +1,7 @@
 import React from 'react';
 import { CheckCircle2, Circle, Sparkles, ArrowRight } from 'lucide-react';
 import { BUSINESS_LEVELS } from '../../lib/journey/business-levels';
+import { Card } from '../ui/Card';
 
 interface JourneyProgressProps {
   currentLevel?: number;
@@ -16,7 +17,7 @@ export function BusinessJourneyProgress({ currentLevel = 1, onNavigateToTab }: J
   const levels = BUSINESS_LEVELS.map(l => ({ id: l.level, name: l.name, icon: l.icon, desc: l.requirement }));
 
   return (
-    <div className="p-6 bg-slate-900 border border-slate-800 rounded-2xl shadow-xl">
+    <Card radius="2xl" padding="none" className="p-6 shadow-xl">
       <div className="flex items-center justify-between mb-6">
         <div>
           <h2 className="text-xl font-bold text-slate-100 tracking-tight">Your Business Journey</h2>
@@ -91,6 +92,6 @@ export function BusinessJourneyProgress({ currentLevel = 1, onNavigateToTab }: J
           );
         })}
       </div>
-    </div>
+    </Card>
   );
 }

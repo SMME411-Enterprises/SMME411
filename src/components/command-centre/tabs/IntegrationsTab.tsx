@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { IntegrationCard, IntegrationItem } from '@/components/command-centre/IntegrationCard';
+import { Card } from '@/components/ui/Card';
 import { CustomizationPanel } from '@/components/command-centre/CustomizationPanel';
 import { DataExport } from '@/components/command-centre/DataExport';
 import { api } from '@/lib/api/APIClient';
@@ -68,16 +69,16 @@ export function IntegrationsTab({ project }: { project: string }) {
       </div>
 
       {/* Customization Panel */}
-      <div className="bg-slate-900 rounded-xl shadow-sm border border-slate-800 p-6">
+      <Card radius="xl" padding="none" className="shadow-sm p-6">
         <h3 className="font-bold text-sm text-slate-100 mb-4">⚙️ Platform Automation & Trigger Rules</h3>
         <CustomizationPanel project={project} />
-      </div>
+      </Card>
 
       {/* Data & Export */}
-      <div className="bg-slate-900 rounded-xl shadow-sm border border-slate-800 p-6">
+      <Card radius="xl" padding="none" className="shadow-sm p-6">
         <h3 className="font-bold text-sm text-slate-100 mb-4">📊 Data Extraction & Compliance Export</h3>
         <DataExport project={project} />
-      </div>
+      </Card>
     </div>
   );
 }

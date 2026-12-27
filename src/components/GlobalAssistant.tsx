@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import BackButton from './ui/BackButton';
 import AIActionButtons from './ai/AIActionButtons';
 import EconomicAcademyPanel from './academy/EconomicAcademyPanel';
+import { Card } from './ui/Card';
 import {
   Sparkles,
   GraduationCap,
@@ -83,7 +84,7 @@ export default function GlobalAssistant({
   };
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-xl space-y-5" id="global-assistants-panel">
+    <Card radius="3xl" padding="none" className="p-5 shadow-xl space-y-5" id="global-assistants-panel">
       <div className="flex justify-between items-center border-b border-slate-800 pb-3">
         <BackButton showHome id="assistant-back-btn" />
       </div>
@@ -248,6 +249,6 @@ export default function GlobalAssistant({
 
       </div>
 
-    </div>
+    </Card>
   );
 }

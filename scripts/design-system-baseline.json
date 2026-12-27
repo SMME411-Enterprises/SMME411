@@ -1159,11 +1159,6 @@
     "modal": 1,
     "badge": 0
   },
-  "src/components/public/PolishedPublicProfile.tsx": {
-    "card": 12,
-    "modal": 0,
-    "badge": 0
-  },
   "src/components/revenue/RevenueDashboard.tsx": {
     "card": 9,
     "modal": 0,

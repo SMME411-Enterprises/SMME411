@@ -200,7 +200,7 @@ function DNAComponent({ label, value, max, color, icon }: ComponentProps) {
   const percentage = Math.round((value / max) * 100);
 
   return (
-    <div className="bg-slate-900 border border-slate-800 p-3 rounded-xl space-y-1.5 flex flex-col justify-between">
+    <Card radius="xl" padding="none" className="p-3 space-y-1.5 flex flex-col justify-between">
       <div className="flex items-center justify-between">
         <span className="text-[10px] font-extrabold text-slate-300 flex items-center gap-1">
           {icon}
@@ -210,11 +210,11 @@ function DNAComponent({ label, value, max, color, icon }: ComponentProps) {
           {value} <span className="text-slate-500">/ {max}</span>
         </span>
       </div>
-      
+
       <div className="w-full bg-slate-950 h-1.5 rounded-full overflow-hidden">
         <div className={`h-full ${color} rounded-full transition-all duration-500`} style={{ width: `${percentage}%` }} />
       </div>
-    </div>
+    </Card>
   );
 }
 export default DNACentralDisplay;

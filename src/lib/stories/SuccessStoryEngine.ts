@@ -43,7 +43,7 @@ function mapRow(row: any): SuccessStory {
   return {
     businessId: row.business_id,
     businessName: business.business_name || 'A verified SMME411 business',
-    location: business.province || business.location || '',
+    location: business.location || '',
     period: {
       start: row.created_at,
       end: row.created_at,
@@ -66,7 +66,7 @@ export class SuccessStoryEngine {
   async getFeaturedStories(limit: number = 10): Promise<SuccessStory[]> {
     const { data } = await supabase
       .from('success_stories')
-      .select('*, businesses(business_name, province)')
+      .select('*, businesses(business_name, location)')
       .eq('is_published', true)
       .order('created_at', { ascending: false })
       .limit(limit);

@@ -304,7 +304,7 @@ router.get('/success-stories', publicRateLimit('/api/public/success-stories'), a
     const limit = Math.min(50, Math.max(1, parseInt(req.query.limit, 10) || 20));
     const { data, error } = await supabase
       .from('success_stories')
-      .select('*, businesses(business_name, province, sector)')
+      .select('*, businesses(business_name, location, industry)')
       .eq('is_published', true)
       .order('created_at', { ascending: false })
       .limit(limit);
@@ -321,8 +321,8 @@ router.get('/success-stories', publicRateLimit('/api/public/success-stories'), a
       description: row.description,
       businessName: row.businesses?.business_name || 'A verified SMME411 business',
       founderName: row.founder_name,
-      province: row.businesses?.province || null,
-      sector: row.businesses?.sector || null,
+      province: row.businesses?.location || null,
+      sector: row.businesses?.industry || null,
       beforeScore: row.before_score,
       afterScore: row.after_score,
       employeeCount: row.employee_count,

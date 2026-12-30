@@ -312,6 +312,74 @@ then add the DNS records it prints (A/AAAA records recommended over a
 CNAME at the apex). Fly issues and renews the certificate automatically
 via Let's Encrypt.
 
+### Staging environment on Fly.io
+
+`fly.staging.toml` is a second, separate app config (`app =
+"smme411-staging"`) for a staging environment alongside the production
+app above -- it is never read by a plain `fly deploy`; every command
+below needs an explicit `--config fly.staging.toml` (and, once the app
+exists, `--app smme411-staging` for commands other than `deploy`, which
+reads the app name from the config file itself).
+
+1. **Decide on staging's Supabase project first.** Strongly recommended:
+   a *separate* Supabase project from production (`mcp__Supabase__create_project`
+   if you're doing this through Claude, or the Supabase dashboard), not
+   production's project with a different schema -- otherwise staging
+   traffic (test registrations, test funding applications, WhatsApp test
+   messages) writes into the same tables real users' data lives in. Apply
+   the same migrations from `supabase/migrations/` to the new project
+   that are already live on production.
+
+2. **Create the app**: `fly apps create smme411-staging` (if that name's
+   taken, change it both here and in `fly.staging.toml`'s `app` line).
+
+3. **Set secrets**, scoped to this app with `--app`, pointed at the
+   *staging* Supabase project's keys (not production's) and test/sandbox
+   credentials for anything else that has one (PayFast has a sandbox
+   mode; Meta's WhatsApp test numbers are free):
+
+   ```bash
+   fly secrets set --app smme411-staging \
+     SUPABASE_URL=... \
+     SUPABASE_ANON_KEY=... \
+     SUPABASE_SERVICE_ROLE_KEY=... \
+     WHATSAPP_TOKEN=... \
+     WHATSAPP_PHONE_ID=... \
+     GEMINI_API_KEY=... \
+     PAYFAST_MERCHANT_ID=... \
+     PAYFAST_MERCHANT_KEY=... \
+     PAYFAST_PASSPHRASE=... \
+     CERT_SIGNING_PRIVATE_KEY=... \
+     CERT_SIGNING_PUBLIC_KEY=... \
+     INTERNAL_SIGNING_KEY=$(openssl rand -hex 32) \
+     WHATSAPP_WEBHOOK_SECRET=$(openssl rand -hex 32) \
+     MAKE_WEBHOOK_SECRET=$(openssl rand -hex 32) \
+     ADMIN_API_KEY=$(openssl rand -hex 32) \
+     CRON_SECRET=$(openssl rand -hex 32)
+   ```
+
+   Generate fresh random values here rather than reusing production's --
+   these are per-environment secrets, not shared ones.
+
+4. **Deploy**, passing the staging Supabase project's build-time values:
+
+   ```bash
+   fly deploy --config fly.staging.toml \
+     --build-arg VITE_SUPABASE_URL=... \
+     --build-arg VITE_SUPABASE_ANON_KEY=... \
+     --build-arg VITE_CERT_SIGNING_PUBLIC_KEY=...
+   ```
+
+5. **Verify**: `curl https://smme411-staging.fly.dev/api/health` should
+   return `200`. `fly logs --app smme411-staging` tails the running
+   process; `fly status --app smme411-staging` shows the Machine state
+   (it may show stopped/no Machines between requests -- see
+   `fly.staging.toml`'s own comment on why that's expected here, unlike
+   production).
+
+Future deploys to staging only need step 4 repeated (`fly deploy --config
+fly.staging.toml ...`) -- secrets persist on the app until changed.
+
 ## Deploying public-site
 
 `public-site/` is a separate Next.js 16 app (the public marketing/

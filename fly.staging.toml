@@ -1,0 +1,43 @@
+# fly.staging.toml -- a separate Fly.io app for a staging environment,
+# alongside the production app.toml (fly.toml, app = "smme411"). Deploy to
+# this one explicitly with `--config fly.staging.toml`; `fly deploy` with
+# no --config flag always reads fly.toml (production) by default.
+#
+# "smme411-staging" is a placeholder -- `app` must be globally unique
+# across all of Fly.io. `fly apps create smme411-staging` will tell you if
+# it's taken; change it here and in every command below if so.
+app = "smme411-staging"
+
+# Same region as production -- keeps staging's latency/behavior
+# representative of what production users actually see.
+primary_region = "jnb"
+
+[build]
+
+[env]
+  # NODE_ENV intentionally stays "production" (not a "staging" value this
+  # app doesn't recognize anywhere in its code) -- it only gates real
+  # runtime behavior like verbose error messages and dev-only middleware,
+  # not which database/secrets are used. What makes this deployment
+  # "staging" is pointing it at separate secrets (a non-production
+  # Supabase project, test payment gateway credentials, etc.), not this
+  # flag -- see docs/deployment.md's Fly.io section for the full list.
+  NODE_ENV = "production"
+  PORT = "3000"
+
+[http_service]
+  internal_port = 3000
+  force_https = true
+  # Unlike production's fly.toml, staging is allowed to scale to zero --
+  # it doesn't need 24/7 uptime or redundancy, and the one real cost of
+  # that (the scheduled-SMS setInterval in backend/server.js pausing
+  # while the Machine is stopped) is an acceptable staging-only tradeoff.
+  # A single Machine is enough since there's no redundancy requirement.
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+  checks = [{ grace_period = '10s', interval = '30s', method = 'GET', path = '/api/health/db', timeout = '5s' }]
+
+[[vm]]
+  size = 'shared-cpu-1x'
+  memory = '512mb'

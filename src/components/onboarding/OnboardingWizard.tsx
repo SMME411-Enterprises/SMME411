@@ -32,7 +32,6 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
-import { UnifiedForm } from '../ui/UnifiedForm';
 import BackButton from '../ui/BackButton';
 import { useAuth } from '../../lib/AuthContext';
 import AuthModal from '../AuthModal';
@@ -67,6 +66,32 @@ const DEFAULT_STEPS: OnboardingStep[] = [
   { id: 'passport', title: 'Business Passport & DNA', description: 'Generate signed passport & database migration', status: 'pending', order: 6 },
 ];
 
+// Type-of-business options scoped to the owner type chosen on the
+// PathSelection gate below -- a spaza owner and a registered SMME owner
+// run genuinely different kinds of business, so the previous single
+// 5-option list (a mix of both) didn't actually mean anything for either
+// group. Values are free text in businesses.industry, not an enum, so
+// these are a curated starting set, not an exhaustive one.
+const SECTOR_OPTIONS: Record<'spaza' | 'small_business', string[]> = {
+  spaza: [
+    'Retail / Spaza Shop',
+    'Street Vendor / Informal Trader',
+    'Shisanyama / Food & Beverage Stall',
+    'Hair & Beauty (Informal)',
+    'Other Informal Trade',
+  ],
+  small_business: [
+    'Manufacturing & Crafts',
+    'ICT & Digital Services',
+    'Agriculture & Food Production',
+    'Logistics & Transport',
+    'Professional & Business Services',
+    'Construction & Trades',
+    'Cooperative',
+    'Other Registered Business',
+  ],
+};
+
 export function OnboardingWizard() {
   const { user, logout } = useAuth();
   const [steps, setSteps] = useState<OnboardingStep[]>(DEFAULT_STEPS);
@@ -84,15 +109,13 @@ export function OnboardingWizard() {
   const [authModalMode, setAuthModalMode] = useState<'login' | 'signup'>('signup');
   const [notification, setNotification] = useState<string | null>(null);
 
-  const [mode, setMode] = useState<'wizard' | 'path_selection' | 'unified'>('wizard');
-
   // Form State -- left blank rather than pre-filled with realistic-looking
   // fake identity data (a real CIPC/SARS/ID/bank number format), which a
   // hurried user could previously submit unedited as if it were their own.
   const [formData, setFormData] = useState({
     businessName: '',
     businessType: '' as '' | 'spaza' | 'small_business',
-    sector: 'Retail / Spaza Shop',
+    sector: '',
     province: 'Western Cape',
     city: '',
     ownerName: '',
@@ -137,15 +160,19 @@ export function OnboardingWizard() {
 
     async function loadBusinessAndSteps() {
       try {
-        const bizData = await api.get<{ success: boolean; business?: { id: string; business_name?: string; business_type?: string } }>('/onboarding/business');
+        const bizData = await api.get<{ success: boolean; business?: { id: string; business_name?: string; business_type?: string; industry?: string; location?: string } }>('/onboarding/business');
         if (!isMounted || !bizData.success || !bizData.business) return;
         setBusinessId(bizData.business.id);
+        const loadedBusinessType: '' | 'spaza' | 'small_business' =
+          bizData.business!.business_type === 'small_business' ? 'small_business' :
+          bizData.business!.business_type === 'spaza' ? 'spaza' : '';
         setFormData(prev => ({
           ...prev,
           ownerName: prev.ownerName || user?.name || '',
           email: prev.email || user?.email || '',
           businessName: prev.businessName || bizData.business!.business_name || '',
-          businessType: prev.businessType || (bizData.business!.business_type === 'small_business' ? 'small_business' : bizData.business!.business_type === 'spaza' ? 'spaza' : '')
+          businessType: prev.businessType || loadedBusinessType,
+          sector: prev.sector || bizData.business!.industry || ''
         }));
 
         const stepsData = await api.get<{ success: boolean; steps?: typeof DEFAULT_STEPS }>(`/onboarding/steps?businessId=${bizData.business.id}`);
@@ -163,6 +190,29 @@ export function OnboardingWizard() {
   const step = steps[currentStep] || DEFAULT_STEPS[currentStep] || DEFAULT_STEPS[0];
   const completedCount = steps.filter(s => s.status === 'completed').length;
   const progress = steps.length > 0 ? (completedCount / steps.length) * 100 : 0;
+
+  // Every entrepreneur must say which kind of business they're registering
+  // before anything else -- this used to be an optional "Path Selection"
+  // mode sitting next to two other registration UIs (this wizard's own
+  // Profile step, and a separate incomplete "Unified Form"), so most
+  // people never saw it and the Profile step's sector field had no real
+  // meaning (one fixed list mixing spaza and formal-business categories).
+  // Making it the mandatory first screen also doubles as the entry point
+  // for non-business stakeholders (funders, territory agents, suppliers),
+  // via PathSelection's own "Stakeholder" tab.
+  const needsPathSelection = !formData.businessType;
+
+  const handleSelectBusinessType = (path: 'spaza' | 'small_business') => {
+    setFormData(prev => ({
+      ...prev,
+      businessType: path,
+      // Keep an already-chosen sector if it's still valid for the new
+      // type (e.g. loaded from a saved profile); otherwise default to
+      // that type's first option rather than leaving it blank.
+      sector: SECTOR_OPTIONS[path].includes(prev.sector) ? prev.sector : SECTOR_OPTIONS[path][0]
+    }));
+    markStepComplete('profile', { businessType: path });
+  };
 
   const getStepIcon = (id: string) => {
     switch (id) {
@@ -502,102 +552,16 @@ export function OnboardingWizard() {
         )}
       </div>
 
-      {/* MODE SELECTION BAR */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center bg-slate-900/80 p-3 rounded-2xl border border-slate-800 gap-3">
-        <span className="text-xs font-black text-slate-300 font-mono uppercase tracking-wider">
-          Onboarding Mode
-        </span>
-        <div className="flex flex-wrap gap-1.5 w-full sm:w-auto">
-          <button
-            onClick={() => setMode('wizard')}
-            className={`px-3 py-1.5 rounded-xl text-xs font-bold font-mono transition-colors cursor-pointer ${
-              mode === 'wizard' ? 'bg-indigo-600 text-white shadow' : 'bg-slate-800 text-slate-400 hover:text-slate-100'
-            }`}
-          >
-            Multi-Step Wizard
-          </button>
-          <button
-            onClick={() => setMode('path_selection')}
-            className={`px-3 py-1.5 rounded-xl text-xs font-bold font-mono transition-colors cursor-pointer ${
-              mode === 'path_selection' ? 'bg-indigo-600 text-white shadow' : 'bg-slate-800 text-slate-400 hover:text-slate-100'
-            }`}
-          >
-            Path Selection
-          </button>
-          <button
-            onClick={() => setMode('unified')}
-            className={`px-3 py-1.5 rounded-xl text-xs font-bold font-mono transition-colors cursor-pointer ${
-              mode === 'unified' ? 'bg-indigo-600 text-white shadow' : 'bg-slate-800 text-slate-400 hover:text-slate-100'
-            }`}
-          >
-            Unified Form
-          </button>
-        </div>
-      </div>
-
-      {/* CONTENT SWITCHER */}
-      {mode === 'path_selection' ? (
+      {/* STEP 0 GATE: every entrepreneur picks spaza vs. SMME owner before
+          anything else; non-business stakeholders (funders, territory
+          agents, suppliers) register via this same screen's "Stakeholder"
+          tab instead of hunting for a separate flow. */}
+      {needsPathSelection ? (
         <Card className="p-6 bg-slate-900 border-slate-800">
           <PathSelection
             currentPath={formData.businessType || null}
-            onSelectPath={(path) => {
-              setFormData(prev => ({ ...prev, businessType: path }));
-              markStepComplete('profile', { businessType: path });
-              setMode('wizard');
-            }}
+            onSelectPath={handleSelectBusinessType}
             onGoogleSignUp={() => setIsAuthModalOpen(true)}
-          />
-        </Card>
-      ) : mode === 'unified' ? (
-        <Card className="p-6 bg-slate-900 border-slate-800 space-y-4">
-          <h3 className="text-base font-bold text-slate-100">Unified Registration & Onboarding Form</h3>
-          <UnifiedForm
-            fields={[
-              {
-                id: 'businessName',
-                label: 'Business Name',
-                required: true,
-                placeholder: 'e.g. Gugulethu Spaza Traders',
-                value: formData.businessName,
-                onChange: (id, val) => handleInputChange(id, val)
-              },
-              {
-                id: 'sector',
-                label: 'Business Sector',
-                required: true,
-                placeholder: 'e.g. Retail / Spaza',
-                value: formData.sector,
-                onChange: (id, val) => handleInputChange(id, val)
-              },
-              {
-                id: 'ownerName',
-                label: 'Owner Full Name',
-                required: true,
-                placeholder: 'e.g. Thokozani Nkwanyana',
-                value: formData.ownerName,
-                onChange: (id, val) => handleInputChange(id, val)
-              }
-            ]}
-            onSubmit={async (e) => {
-              e.preventDefault();
-              // Used to just alert() a fake success with zero backend
-              // call, no matter what -- a user picking this tab (it sits
-              // right next to the real wizard) could believe they'd
-              // registered when nothing was ever saved. Routes through the
-              // same real persistence (POST /onboarding/complete) the main
-              // wizard's steps use.
-              if (!user || !businessId) {
-                setNotification('Please sign in first to register your business.');
-                return;
-              }
-              await markStepComplete('profile', {
-                businessName: formData.businessName,
-                sector: formData.sector,
-                ownerName: formData.ownerName,
-              });
-              setNotification(`Business "${formData.businessName}" saved.`);
-              setMode('wizard');
-            }}
           />
         </Card>
       ) : (
@@ -687,6 +651,26 @@ export function OnboardingWizard() {
                 {/* STEP 1: BUSINESS PROFILE */}
                 {step.id === 'profile' && (
                   <div className="space-y-4">
+                    {/* Confirms the owner type chosen on the gate screen,
+                        with a way back to it if it was picked wrong --
+                        clearing businessType re-shows that screen instead
+                        of leaving the choice silently stuck. */}
+                    <div className="flex items-center justify-between bg-slate-950/60 border border-slate-800 rounded-xl px-3.5 py-2.5">
+                      <span className="text-xs font-mono text-slate-300">
+                        Registering as:{' '}
+                        <strong className="text-slate-100">
+                          {formData.businessType === 'spaza' ? '🏪 Spaza Shop Owner' : '🏢 SMME Owner'}
+                        </strong>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setFormData(prev => ({ ...prev, businessType: '' }))}
+                        className="text-[11px] font-mono text-indigo-400 hover:text-indigo-300 underline cursor-pointer"
+                      >
+                        Change
+                      </button>
+                    </div>
+
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div>
                         <label className="block text-xs font-mono text-slate-400 mb-1">Business Name *</label>
@@ -698,17 +682,15 @@ export function OnboardingWizard() {
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-mono text-slate-400 mb-1">Industry / Sector *</label>
+                        <label className="block text-xs font-mono text-slate-400 mb-1">Type of Business *</label>
                         <select
                           value={formData.sector}
                           onChange={(e) => handleInputChange('sector', e.target.value)}
                           className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-sm text-slate-100 focus:outline-none focus:border-indigo-500"
                         >
-                          <option value="Retail / Spaza Shop">Retail / Spaza Shop</option>
-                          <option value="Manufacturing & Crafts">Manufacturing & Crafts</option>
-                          <option value="ICT & Digital Services">ICT & Digital Services</option>
-                          <option value="Agriculture & Food">Agriculture & Food</option>
-                          <option value="Logistics & Transport">Logistics & Transport</option>
+                          {SECTOR_OPTIONS[formData.businessType || 'small_business'].map((option) => (
+                            <option key={option} value={option}>{option}</option>
+                          ))}
                         </select>
                       </div>
 

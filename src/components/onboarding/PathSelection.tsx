@@ -13,7 +13,8 @@ import {
   Building2,
   Mail,
   Lock,
-  Building
+  Building,
+  MessageCircle
 } from 'lucide-react';
 import { useAuth } from '../../lib/AuthContext';
 import { useNavigate } from 'react-router-dom';
@@ -386,6 +387,13 @@ export function PathSelection({ onSelectPath, currentPath, onGoogleSignUp }: Pat
         </p>
         <p className="text-slate-400 pl-5">
           Whichever pathway you select, you will retain absolute access to our Trust Score metrics, micro-funding tools, wholesale buying pools, and legal POPIA/corporate compliance services.
+        </p>
+        <p className="flex items-center gap-1.5 text-emerald-400 pt-1">
+          <MessageCircle className="w-3.5 h-3.5 shrink-0" />
+          <strong>Already on WhatsApp? That's all you need.</strong>
+        </p>
+        <p className="text-slate-400 pl-5">
+          Funding applications, trust score updates, and your AI Business Advisor all run directly over WhatsApp once you've added your number -- no separate app, data, or smartphone required.
         </p>
       </div>
 

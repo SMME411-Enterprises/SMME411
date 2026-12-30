@@ -28,7 +28,8 @@ import {
   RefreshCw,
   ExternalLink,
   MapPin,
-  Briefcase
+  Briefcase,
+  MessageCircle
 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -170,6 +171,7 @@ export function OnboardingWizard() {
           ...prev,
           ownerName: prev.ownerName || user?.name || '',
           email: prev.email || user?.email || '',
+          phone: prev.phone || user?.phone || '',
           businessName: prev.businessName || bizData.business!.business_name || '',
           businessType: prev.businessType || loadedBusinessType,
           sector: prev.sector || bizData.business!.industry || ''
@@ -671,6 +673,22 @@ export function OnboardingWizard() {
                       </button>
                     </div>
 
+                    {/* WhatsApp is the primary way SMME411 reaches a trader --
+                        the funding application flow, trust-score updates and
+                        certificate-expiry reminders all run over WhatsApp
+                        (src/lib/whatsapp/message-processor.ts), and it's the
+                        one channel almost every entrepreneur already has,
+                        unlike a monitored email inbox. None of that can ever
+                        reach someone whose number was never captured, so this
+                        step now asks for it up front instead of leaving
+                        profiles.phone to a buried post-signup settings panel. */}
+                    <div className="flex items-start gap-2.5 bg-emerald-500/10 border border-emerald-500/30 rounded-xl px-3.5 py-2.5">
+                      <MessageCircle className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                      <span className="text-xs text-emerald-300 font-mono">
+                        Add your WhatsApp number below -- it's how SMME411 reaches you with funding updates, compliance reminders, and your AI Business Advisor, no app or data required.
+                      </span>
+                    </div>
+
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div>
                         <label className="block text-xs font-mono text-slate-400 mb-1">Business Name *</label>
@@ -740,6 +758,20 @@ export function OnboardingWizard() {
                           value={formData.email}
                           onChange={(e) => handleInputChange('email', e.target.value)}
                           className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-sm text-slate-100 focus:outline-none focus:border-indigo-500"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-mono text-slate-400 mb-1 flex items-center gap-1.5">
+                          <MessageCircle className="w-3.5 h-3.5 text-emerald-400" />
+                          WhatsApp Number *
+                        </label>
+                        <input
+                          type="tel"
+                          value={formData.phone}
+                          onChange={(e) => handleInputChange('phone', e.target.value)}
+                          placeholder="e.g. 082 123 4567"
+                          className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-sm text-slate-100 focus:outline-none focus:border-emerald-500"
                         />
                       </div>
                     </div>
@@ -1160,6 +1192,14 @@ export function OnboardingWizard() {
                           return;
                         }
                         markStepComplete(step.id);
+                        // markStepComplete's /onboarding/complete only writes
+                        // the businesses table -- the WhatsApp lookup number
+                        // lives on profiles.phone, which only PUT
+                        // /onboarding/profile writes. Best-effort: a failure
+                        // here shouldn't block moving to the next step.
+                        if (step.id === 'profile' && formData.phone.trim()) {
+                          api.put('/onboarding/profile', { phone: formData.phone.trim() }).catch(() => {});
+                        }
                         setCurrentStep(prev => Math.min(steps.length - 1, prev + 1));
                       }}
                       className="bg-indigo-600 hover:bg-indigo-500 text-white font-mono font-bold"

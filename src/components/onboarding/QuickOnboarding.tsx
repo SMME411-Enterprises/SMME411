@@ -1,15 +1,19 @@
 // src/components/onboarding/QuickOnboarding.tsx
 import React from 'react';
-import { CheckCircle2, Circle, ArrowRight, Clock, Award, ShieldCheck } from 'lucide-react';
+import { CheckCircle2, Circle, ArrowRight, Clock, Award, ShieldCheck, MessageCircle } from 'lucide-react';
 import type { BusinessInfo } from '../../types';
 
 interface QuickOnboardingProps {
   onNavigateToTab?: (tab: string) => void;
   triggerNotification?: (title: string, message: string, type: 'success' | 'info' | 'warning') => void;
   businessInfo?: BusinessInfo;
+  // profiles.phone -- the WhatsApp lookup number getBusinessByPhone
+  // (src/lib/whatsapp/message-processor.ts) needs to ever match this user.
+  // Not on BusinessInfo, so callers pass it from AuthContext's user.phone.
+  whatsappPhone?: string;
 }
 
-export function QuickOnboarding({ onNavigateToTab, triggerNotification, businessInfo }: QuickOnboardingProps) {
+export function QuickOnboarding({ onNavigateToTab, triggerNotification, businessInfo, whatsappPhone }: QuickOnboardingProps) {
   // Only 'register' had a real signal before (you can't see this screen
   // without an account) -- every other step was permanently false with no
   // way to ever become true, so a fully-verified trader with a real,
@@ -32,6 +36,14 @@ export function QuickOnboarding({ onNavigateToTab, triggerNotification, business
       action: 'Get Started',
       targetTab: 'home',
       completed: true, // Started with registration
+    },
+    {
+      id: 'whatsapp',
+      title: 'Connect Your WhatsApp',
+      description: 'Instant • Funding, reminders & your AI advisor, no app needed',
+      action: 'Add Number',
+      targetTab: 'home',
+      completed: !!whatsappPhone,
     },
     {
       id: 'verify',
@@ -88,8 +100,10 @@ export function QuickOnboarding({ onNavigateToTab, triggerNotification, business
       onNavigateToTab(step.targetTab);
     }
 
-    if (step.id === 'business') {
-      // Scroll to config if we're on home tab
+    if (step.id === 'business' || step.id === 'whatsapp') {
+      // Both live in the same "Configure SMME Profile" panel -- the
+      // WhatsApp number field (editedPhone) sits right alongside business
+      // details there, not in a separate screen.
       const configEl = document.getElementById('interactive-profile-customizer-grid');
       if (configEl) {
         configEl.scrollIntoView({ behavior: 'smooth' });
@@ -131,6 +145,7 @@ export function QuickOnboarding({ onNavigateToTab, triggerNotification, business
               </div>
               <div>
                 <h3 className="font-bold text-sm text-slate-100 flex items-center gap-1.5">
+                  {step.id === 'whatsapp' && <MessageCircle className="w-3.5 h-3.5 text-emerald-400" />}
                   {step.title}
                   {step.completed && (
                     <span className="bg-emerald-500/10 text-emerald-400 text-[8px] font-mono font-black uppercase tracking-widest px-1.5 py-0.5 rounded">

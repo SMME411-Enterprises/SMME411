@@ -11,6 +11,26 @@
 import { generateFastGeminiResponse } from '../ai/gemini-config';
 
 const WHATSAPP_GRAPH_API_VERSION = 'v18.0';
+const META_MEDIA_ID_PATTERN = /^[A-Za-z0-9._-]{6,200}$/;
+const META_MEDIA_ALLOWED_HOST_PATTERNS = [
+  /(^|\.)facebook\.com$/i,
+  /(^|\.)fbcdn\.net$/i,
+  /(^|\.)whatsapp\.net$/i
+];
+
+function isValidWhatsAppMediaId(mediaId: string): boolean {
+  return META_MEDIA_ID_PATTERN.test(mediaId);
+}
+
+function isAllowedMetaMediaDownloadUrl(rawUrl: string): boolean {
+  try {
+    const parsed = new URL(rawUrl);
+    if (parsed.protocol !== 'https:') return false;
+    return META_MEDIA_ALLOWED_HOST_PATTERNS.some((pattern) => pattern.test(parsed.hostname));
+  } catch {
+    return false;
+  }
+}
 
 export interface ParsedVoiceSale {
   items: Array<{ name: string; quantity: number; price: number }>;
@@ -28,9 +48,14 @@ export async function downloadWhatsAppMedia(mediaId: string): Promise<{ data: Bu
     console.warn('[VoiceBookkeeping] WHATSAPP_TOKEN not configured -- cannot download media.');
     return null;
   }
+  if (!isValidWhatsAppMediaId(mediaId)) {
+    console.warn('[VoiceBookkeeping] Invalid media id format; refusing download.');
+    return null;
+  }
 
   try {
-    const metaResponse = await fetch(`https://graph.facebook.com/${WHATSAPP_GRAPH_API_VERSION}/${mediaId}`, {
+    const metaLookupUrl = new URL(`https://graph.facebook.com/${WHATSAPP_GRAPH_API_VERSION}/${encodeURIComponent(mediaId)}`);
+    const metaResponse = await fetch(metaLookupUrl.toString(), {
       headers: { Authorization: `Bearer ${token}` },
       signal: AbortSignal.timeout(15000)
     });
@@ -39,7 +64,10 @@ export async function downloadWhatsAppMedia(mediaId: string): Promise<{ data: Bu
       return null;
     }
     const meta = await metaResponse.json();
-    if (!meta.url) return null;
+    if (!meta.url || !isAllowedMetaMediaDownloadUrl(meta.url)) {
+      console.warn('[VoiceBookkeeping] Media download URL rejected by validation.');
+      return null;
+    }
 
     const mediaResponse = await fetch(meta.url, {
       headers: { Authorization: `Bearer ${token}` },

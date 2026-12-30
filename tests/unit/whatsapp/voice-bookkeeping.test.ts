@@ -99,7 +99,7 @@ describe('downloadWhatsAppMedia', () => {
   test('downloads real bytes once metadata resolves to a URL', async () => {
     process.env.WHATSAPP_TOKEN = 'test-token';
     global.fetch = jest.fn()
-      .mockResolvedValueOnce({ ok: true, json: async () => ({ url: 'https://graph.example/media-blob', mime_type: 'audio/ogg' }) })
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ url: 'https://media.whatsapp.net/media-blob', mime_type: 'audio/ogg' }) })
       .mockResolvedValueOnce({ ok: true, arrayBuffer: async () => new TextEncoder().encode('audio-bytes').buffer }) as any;
 
     const result = await downloadWhatsAppMedia('media-123');

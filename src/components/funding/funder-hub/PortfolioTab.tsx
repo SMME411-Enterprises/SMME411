@@ -6,17 +6,19 @@
 import React from 'react';
 import { Lock, AlertTriangle, CheckCircle } from 'lucide-react';
 import { FunderApplication } from '../../../lib/funders/FunderTypes';
+import { PortfolioMap } from './PortfolioMap';
 
 interface PortfolioTabProps {
   portfolioLocked: boolean;
   activeLoans: FunderApplication[];
   atRiskLoans: FunderApplication[];
+  businesses: any[];
   isProductionEnv: boolean;
   onSimulateDefault: (applicationId: string) => void;
   onTriggerNotification?: (message: string, type?: 'success' | 'info' | 'warning' | 'error') => void;
 }
 
-export function PortfolioTab({ portfolioLocked, activeLoans, atRiskLoans, isProductionEnv, onSimulateDefault, onTriggerNotification }: PortfolioTabProps) {
+export function PortfolioTab({ portfolioLocked, activeLoans, atRiskLoans, businesses, isProductionEnv, onSimulateDefault, onTriggerNotification }: PortfolioTabProps) {
   if (portfolioLocked) {
     return (
       <div className="bg-slate-900 border border-slate-800 rounded-2xl p-8 text-center space-y-3 max-w-md mx-auto">
@@ -31,6 +33,8 @@ export function PortfolioTab({ portfolioLocked, activeLoans, atRiskLoans, isProd
 
   return (
     <div className="space-y-6 animate-fade-in">
+
+      <PortfolioMap loans={activeLoans} businesses={businesses} />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
 

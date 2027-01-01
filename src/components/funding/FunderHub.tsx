@@ -729,6 +729,7 @@ export function FunderHub({ onTriggerNotification, showChrome = true }: FunderHu
                   portfolioLocked={portfolioLocked}
                   activeLoans={activeLoans}
                   atRiskLoans={atRiskLoans}
+                  businesses={businesses}
                   isProductionEnv={isProductionEnv}
                   onSimulateDefault={simulateDefaultPayment}
                   onTriggerNotification={onTriggerNotification}

@@ -12,6 +12,7 @@ import { maybeSendTrustScoreUpdateEmail } from '../../lib/trust-score-notificati
 import { validateSouthAfricanId } from '../../../src/lib/validation/southAfricanId.ts';
 import { isValidCipcNumberFormat } from '../../../src/lib/validation/cipcNumber.ts';
 import { integrationHealth } from '../../../src/lib/resilience/integrationHealth.ts';
+import * as tigrisStorage from '../../lib/tigris-storage.js';
 
 const router = Router();
 const trustService = new TrustStackService();
@@ -220,18 +221,55 @@ router.get('/bank-statement/status', async (req, res) => {
   }
 });
 
+const MAX_STATEMENT_BYTES = 10 * 1024 * 1024; // matches BankStatementUpload.tsx's stated "up to 10MB"
+const ALLOWED_STATEMENT_MIME_TYPES = ['application/pdf', 'image/jpeg', 'image/png'];
+
 // POST /bank-statement/upload & /verification/bank-statement/upload
+//
+// BankStatementUpload.tsx already reads the chosen file as a base64 data
+// URL and POSTs it here as `file` -- this route used to ignore that field
+// entirely and only store whatever `documentUrl` string the client sent
+// (which that component never actually sends), so document_urls was
+// always empty and no reviewer ever had a real document to open. This now
+// actually persists the uploaded bytes to Tigris object storage.
 router.post('/bank-statement/upload', async (req, res) => {
   try {
-    const { fileName = 'Bank_Statement.pdf', documentUrl } = req.body;
+    const { file, fileName = 'Bank_Statement.pdf', mimeType } = req.body;
+    if (!file) {
+      return res.status(400).json({ success: false, error: 'No file was received with this submission.' });
+    }
+    if (mimeType && !ALLOWED_STATEMENT_MIME_TYPES.includes(mimeType)) {
+      return res.status(400).json({ success: false, error: 'Invalid file format. Please upload a PDF, PNG, or JPG bank statement.' });
+    }
+
+    const base64Body = file.includes(',') ? file.slice(file.indexOf(',') + 1) : file;
+    const buffer = Buffer.from(base64Body, 'base64');
+    if (buffer.length === 0) {
+      return res.status(400).json({ success: false, error: 'The uploaded file appears to be empty.' });
+    }
+    if (buffer.length > MAX_STATEMENT_BYTES) {
+      return res.status(413).json({ success: false, error: 'File is too large. Please upload a statement under 10MB.' });
+    }
+
+    if (!tigrisStorage.isConfigured()) {
+      return res.status(503).json({
+        success: false,
+        error: 'Document storage is not configured on this deployment, so your statement could not be saved. Please contact support.'
+      });
+    }
+
     const business = await getOrCreateOwnBusiness(req.user.id);
+
+    const safeFileName = fileName.replace(/[^a-zA-Z0-9._-]/g, '_').slice(-100);
+    const storageKey = `bank-statements/${business.id}/${Date.now()}-${safeFileName}`;
+    await tigrisStorage.uploadDocument({ key: storageKey, buffer, contentType: mimeType || 'application/octet-stream' });
 
     const { data: newRecord, error } = await supabase
       .from('verification_requests')
       .insert({
         business_id: business.id,
         verification_type: 'bank',
-        document_urls: documentUrl ? [documentUrl] : [],
+        document_urls: [storageKey],
         status: 'pending',
         verification_method: 'human_review',
         extracted_confidence: 0,

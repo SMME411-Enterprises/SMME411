@@ -417,16 +417,16 @@ app.use(express.json({
   // selfie photo (POST /verify/smile-identity's `selfie` field -- a
   // compressed phone-camera JPEG is typically 200KB-1.5MB raw, ~33%
   // larger again once base64-encoded) would exceed, getting rejected
-  // with a 413 before ever reaching that route's own handler. Every
-  // other "upload" route in this codebase (bank-statement/upload, etc.)
-  // only ever takes a documentUrl reference string, not raw image bytes,
-  // so this is the one real case that needs a larger body; raising it
-  // globally (rather than fragmenting body-parser configuration per
-  // route) keeps this single, already-shared parser the one place that
-  // decides it.
-  limit: '5mb'
+  // with a 413 before ever reaching that route's own handler. Raised
+  // again for POST /bank-statement/upload, which now also takes raw
+  // base64 file bytes (to actually store them in Tigris) rather than
+  // just a documentUrl reference string -- its own UI advertises "up to
+  // 10MB", which is ~13.3MB once base64-encoded. Kept as one shared
+  // global limit (rather than fragmenting body-parser configuration per
+  // route) so this single parser stays the one place that decides it.
+  limit: '15mb'
 }));
-app.use(express.urlencoded({ extended: true, limit: '5mb' }));
+app.use(express.urlencoded({ extended: true, limit: '15mb' }));
 app.use(cookieParser());
 app.use(csrfMiddleware);
 

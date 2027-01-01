@@ -412,6 +412,27 @@ const ENV_SCHEMA = {
         example: 'db-backups',
         validate: (value) => value.length > 0
     },
+    TIGRIS_ACCESS_KEY_ID: {
+        required: false,
+        type: 'string',
+        description: 'Tigris object storage access key (backend/lib/tigris-storage.js) -- without this + TIGRIS_SECRET_ACCESS_KEY + TIGRIS_BUCKET_NAME, bank statement uploads are honestly refused rather than fake-saved',
+        example: 'your_tigris_access_key_id',
+        validate: (value) => value.length > 0
+    },
+    TIGRIS_SECRET_ACCESS_KEY: {
+        required: false,
+        type: 'string',
+        description: 'Tigris object storage secret key',
+        example: 'your_tigris_secret_access_key',
+        validate: (value) => value.length > 0
+    },
+    TIGRIS_BUCKET_NAME: {
+        required: false,
+        type: 'string',
+        description: 'Tigris bucket that stores compliance document uploads',
+        example: 'smme411-documents',
+        validate: (value) => value.length > 0
+    },
 
     // Deployment
     NODE_ENV: {

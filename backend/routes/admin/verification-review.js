@@ -5,6 +5,7 @@ import { TrustStackService } from '../../../src/lib/trust/trust-stack-service.js
 import { logError, logWarn } from '../../../src/lib/logger.js';
 import { requireAdminRole } from '../../middleware/adminAuth.js';
 import { maybeSendTrustScoreUpdateEmail } from '../../lib/trust-score-notifications.js';
+import * as tigrisStorage from '../../lib/tigris-storage.js';
 
 const router = Router();
 const trustService = new TrustStackService();
@@ -66,7 +67,29 @@ router.get('/queue', async (req, res) => {
     const { data, error } = await query;
     if (error) throw error;
 
-    res.json({ success: true, requests: data || [] });
+    // document_urls stores Tigris object keys, not public URLs (bank
+    // statements are sensitive, so nothing is made permanently public --
+    // see backend/lib/tigris-storage.js). Swap each key for a short-lived
+    // presigned GET link here, at read time, so the queue's document
+    // links actually open; a stored key never goes stale even though any
+    // individual presigned link does. Anything already a full http(s) URL
+    // (older rows, from before document_urls held real file storage) is
+    // left untouched.
+    const requests = await Promise.all((data || []).map(async (request) => {
+      if (!request.document_urls || request.document_urls.length === 0) return request;
+      const resolvedUrls = await Promise.all(request.document_urls.map(async (entry) => {
+        if (!entry || /^https?:\/\//i.test(entry)) return entry;
+        try {
+          return (await tigrisStorage.getPresignedDownloadUrl(entry)) || entry;
+        } catch (err) {
+          logWarn('Could not presign document URL:', err.message);
+          return entry;
+        }
+      }));
+      return { ...request, document_urls: resolvedUrls };
+    }));
+
+    res.json({ success: true, requests });
   } catch (err) {
     logError(err, { context: 'admin verification queue' });
     res.status(500).json({ success: false, error: err.message });

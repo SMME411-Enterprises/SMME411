@@ -35,6 +35,14 @@ jest.mock('../../../backend/shared.js', () => ({
           maybeSingle: jest.fn().mockResolvedValue({ data: TEST_BUSINESS, error: null })
         };
       }
+      if (table === 'verification_requests') {
+        return {
+          insert: jest.fn().mockImplementation((row: any) => ({
+            select: jest.fn().mockReturnThis(),
+            single: jest.fn().mockResolvedValue({ data: { id: 'vr-test-1', ...row }, error: null })
+          }))
+        };
+      }
       return {
         insert: jest.fn().mockResolvedValue({ error: null }),
         select: jest.fn().mockImplementation(() => ({
@@ -54,6 +62,18 @@ jest.mock('../../../src/lib/trust/trust-stack-service.js', () => {
     }))
   };
 });
+
+// Mocked so bank-statement/upload tests control Tigris's configured/
+// unconfigured state directly rather than depending on ambient env vars
+// (which would make the "not configured" fail-closed test fragile if a
+// real TIGRIS_* var were ever set in the test environment).
+const mockTigrisIsConfigured = jest.fn().mockReturnValue(false);
+const mockTigrisUploadDocument = jest.fn();
+jest.mock('../../../backend/lib/tigris-storage.js', () => ({
+  isConfigured: () => mockTigrisIsConfigured(),
+  uploadDocument: (...args: any[]) => mockTigrisUploadDocument(...args),
+  getPresignedDownloadUrl: jest.fn()
+}));
 
 describe('Verification Pipeline REST Endpoints Integration', () => {
   test('Verification routes export should be defined', () => {
@@ -185,6 +205,68 @@ describe('Verification Pipeline REST Endpoints Integration', () => {
       expect(res.body.dhaRecord.fullName).toBe('Sipho Zulu');
 
       global.fetch = originalFetch;
+    });
+  });
+
+  describe('POST /api/verification/bank-statement/upload', () => {
+    beforeEach(() => {
+      mockTigrisIsConfigured.mockReturnValue(false);
+      mockTigrisUploadDocument.mockReset();
+    });
+
+    test('rejects a request with no file', async () => {
+      const res = await request(app)
+        .post('/api/verification/bank-statement/upload')
+        .set('Authorization', 'Bearer valid_test_token')
+        .send({ fileName: 'statement.pdf', mimeType: 'application/pdf' })
+        .expect(400);
+
+      expect(res.body.success).toBe(false);
+    });
+
+    test('rejects an unsupported file type', async () => {
+      const res = await request(app)
+        .post('/api/verification/bank-statement/upload')
+        .set('Authorization', 'Bearer valid_test_token')
+        .send({ file: 'data:text/plain;base64,aGVsbG8=', fileName: 'statement.exe', mimeType: 'application/x-msdownload' })
+        .expect(400);
+
+      expect(res.body.success).toBe(false);
+      expect(res.body.error).toMatch(/Invalid file format/);
+    });
+
+    test('fails closed with 503 and does not fabricate a saved document when Tigris is not configured', async () => {
+      const res = await request(app)
+        .post('/api/verification/bank-statement/upload')
+        .set('Authorization', 'Bearer valid_test_token')
+        .send({ file: 'data:application/pdf;base64,aGVsbG8gd29ybGQ=', fileName: 'statement.pdf', mimeType: 'application/pdf' })
+        .expect(503);
+
+      expect(res.body.success).toBe(false);
+      expect(res.body.error).toMatch(/storage is not configured/);
+      expect(mockTigrisUploadDocument).not.toHaveBeenCalled();
+    });
+
+    test('uploads to Tigris and stores the returned object key (not raw file bytes) when configured', async () => {
+      mockTigrisIsConfigured.mockReturnValue(true);
+      mockTigrisUploadDocument.mockResolvedValue('bank-statements/b-gugulethu-trader/123-statement.pdf');
+
+      const res = await request(app)
+        .post('/api/verification/bank-statement/upload')
+        .set('Authorization', 'Bearer valid_test_token')
+        .send({ file: 'data:application/pdf;base64,aGVsbG8gd29ybGQ=', fileName: 'statement.pdf', mimeType: 'application/pdf' })
+        .expect(200);
+
+      expect(res.body.success).toBe(true);
+      expect(res.body.data.document_urls).toHaveLength(1);
+      expect(res.body.data.document_urls[0]).toMatch(/^bank-statements\/b-gugulethu-trader\/\d+-statement\.pdf$/);
+
+      expect(mockTigrisUploadDocument).toHaveBeenCalledTimes(1);
+      const uploadArgs = mockTigrisUploadDocument.mock.calls[0][0];
+      expect(uploadArgs.contentType).toBe('application/pdf');
+      expect(Buffer.isBuffer(uploadArgs.buffer)).toBe(true);
+      expect(uploadArgs.buffer.toString('utf8')).toBe('hello world');
+      expect(uploadArgs.key).toMatch(/^bank-statements\/b-gugulethu-trader\//);
     });
   });
 });

@@ -263,6 +263,12 @@ compared to a VPS, and no idle-scheduler risk once configured as below.
    Advisor, certificate-expiry reminders, monthly reports, AI Agent
    Workforce ops, benchmark snapshots) silently inert in production.
 
+   Optional integrations you may also want: `TIGRIS_ACCESS_KEY_ID`,
+   `TIGRIS_SECRET_ACCESS_KEY`, `TIGRIS_BUCKET_NAME` (object storage for
+   bank-statement uploads -- without these, that upload route honestly
+   refuses uploads with a 503 instead of pretending to save them; see
+   `.env.example`).
+
    `fly secrets set` only injects these into the *running* container --
    they're read at request time, same as any other host. Double-check
    each value has no trailing newline or space before setting it (easy to

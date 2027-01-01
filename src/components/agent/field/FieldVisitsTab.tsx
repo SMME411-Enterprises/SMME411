@@ -27,6 +27,10 @@ function LazyModuleFallback({ name }: { name: string }) {
 
 export interface FieldVisitsTabProps {
   agentName?: string;
+  area?: string;
+  currentGps?: { latitude: number; longitude: number; accuracy: number; status: 'acquiring' | 'locked' | 'fallback' };
+  isAcquiringGps?: boolean;
+  refreshAgentGps?: (selectedArea?: string) => void;
   shiftStarted: boolean;
   totalWeeklyCompleted: number;
   totalWeeklyTarget: number;
@@ -51,6 +55,10 @@ export interface FieldVisitsTabProps {
 
 export function FieldVisitsTab({
   agentName = 'Field Agent',
+  area,
+  currentGps,
+  isAcquiringGps,
+  refreshAgentGps,
   shiftStarted,
   totalWeeklyCompleted,
   totalWeeklyTarget,
@@ -167,6 +175,10 @@ export function FieldVisitsTab({
           visits={visits}
           onToggleVisit={handleToggleVisit}
           agentName={agentName}
+          area={area}
+          currentGps={currentGps}
+          isAcquiringGps={isAcquiringGps}
+          refreshAgentGps={refreshAgentGps}
         />
       </Suspense>
 

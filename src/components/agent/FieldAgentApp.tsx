@@ -572,6 +572,10 @@ export function FieldAgentApp({
         {activeSegment === 'visits' && (
           <FieldVisitsTab
             agentName={agentName}
+            area={area}
+            currentGps={currentGps}
+            isAcquiringGps={isAcquiringGps}
+            refreshAgentGps={refreshAgentGps}
             shiftStarted={shiftStarted}
             totalWeeklyCompleted={totalWeeklyCompleted}
             totalWeeklyTarget={totalWeeklyTarget}

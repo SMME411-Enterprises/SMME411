@@ -23,6 +23,7 @@ import { supabase } from '../shared.js';
 import { requireAdminRole } from '../middleware/adminAuth.js';
 import { logError } from '../../src/lib/logger.js';
 import { upsertBusinessNode, upsertNode, upsertEdge } from '../lib/business-graph.js';
+import * as exaResearch from '../lib/exa-research.js';
 
 const router = Router();
 
@@ -237,6 +238,40 @@ router.post('/applications/:applicationId/review', async (req, res) => {
 
     res.json({ success: true, decided: true });
   } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// ApplicationReviewPanel.tsx previously had no external-research feature
+// at all -- a reviewer saw only in-platform data. This surfaces real
+// public web mentions of the business via Exa's search API, so it fails
+// closed (503, honestly labeled "not configured") rather than fabricating
+// results when EXA_API_KEY isn't set. Admin-gated (router.use above) and
+// rate-limited (see server.js) since each real call is billed by Exa.
+router.get('/business-research/:businessId', async (req, res) => {
+  try {
+    if (!exaResearch.isConfigured()) {
+      return res.status(503).json({ success: false, error: 'External research is not configured on this server (EXA_API_KEY not set).' });
+    }
+
+    const { data: business, error } = await supabase
+      .from('businesses')
+      .select('id, business_name, location')
+      .eq('id', req.params.businessId)
+      .maybeSingle();
+
+    if (error || !business) {
+      return res.status(404).json({ success: false, error: 'Business not found' });
+    }
+
+    const research = await exaResearch.searchBusinessMentions({
+      businessName: business.business_name,
+      location: business.location
+    });
+
+    res.json({ success: true, businessName: business.business_name, ...research });
+  } catch (err) {
+    logError('[Funders] Business research lookup failed:', err.message);
     res.status(500).json({ success: false, error: err.message });
   }
 });

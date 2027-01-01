@@ -433,6 +433,13 @@ const ENV_SCHEMA = {
         example: 'smme411-documents',
         validate: (value) => value.length > 0
     },
+    EXA_API_KEY: {
+        required: false,
+        type: 'string',
+        description: 'Exa search API key (backend/lib/exa-research.js) -- without this, GET /api/funders/business-research/:businessId honestly returns 503 rather than fabricating search results',
+        example: 'your_exa_api_key',
+        validate: (value) => value.length > 0
+    },
 
     // Deployment
     NODE_ENV: {

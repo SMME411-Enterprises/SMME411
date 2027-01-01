@@ -461,6 +461,10 @@ app.use('/api/advisor/business', sensitiveLimiter);
 // already, but that alone has no per-recipient/day throttle beyond the
 // generic apiLimiter ceiling above.
 app.use('/api/email', sensitiveLimiter);
+// Each real call is billed by Exa and admin-gated already
+// (requireAdminRole in funders.js) -- this adds defense-in-depth against
+// an admin session being used to run up external search costs.
+app.use('/api/funders/business-research', sensitiveLimiter);
 // Each call can enqueue a real email per business -- cron-secret-gated
 // already, same defense-in-depth as /api/advisor/business above.
 app.use('/api/scheduled-emails', sensitiveLimiter);
